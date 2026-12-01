@@ -155,6 +155,37 @@
     @keyframes saBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
     @media print { #appSplash { display: none !important; } }
 
+    /* ========== SIDEBAR MENGAMBANG (DESAIN C) ========== */
+    .nav-item { min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 14px; color: #334155; font-size: 13px; font-weight: 600; text-decoration: none; transition: background .15s, color .15s; }
+    .nav-item i { width: 20px; text-align: center; color: #64748B; font-size: 15px; flex-shrink: 0; transition: color .15s; }
+    .nav-item:hover { background: #F1F5F9; color: #0F172A; }
+    .nav-item:hover i { color: #005082; }
+    .nav-item.is-active { background: #003B5C; color: #FFFFFF; font-weight: 700; box-shadow: 0 10px 20px -10px rgba(0,59,92,.8); }
+    .nav-item.is-active i { color: #FACC15; }
+    .nav-item .sb-dot { display: none; width: 8px; height: 8px; border-radius: 999px; background: #FACC15; flex-shrink: 0; }
+    .nav-item.is-active .sb-dot { display: block; }
+    .sb-group-body { display: flex; flex-direction: column; gap: 2px; }
+    .sb-group-btn { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: 0; background: transparent; color: #0F172A; font-size: 11px; font-weight: 800; letter-spacing: .04em; border-radius: 12px; cursor: pointer; }
+    .sb-group-btn:hover { background: #F8FAFC; }
+    .sb-group-btn .sb-count { display: none; padding: 2px 8px; border-radius: 999px; background: #F1F5F9; color: #475569; font-size: 10px; letter-spacing: 0; }
+    .sb-group-btn .sb-chev { color: #64748B; font-size: 11px; transition: transform .2s; }
+    .sb-group.sb-collapsed .sb-group-body { display: none; }
+    .sb-group.sb-collapsed .sb-count { display: inline-block; }
+    .sb-group.sb-collapsed .sb-chev { transform: rotate(-90deg); }
+    @media (max-width: 767px) {
+      #sidebar.-translate-x-full { transform: translateX(calc(-100% - 1.5rem)) !important; }
+    }
+    @media (min-width: 768px) {
+      #sidebar.sb-compact { width: 88px; }
+      #sidebar.sb-compact .sb-label, #sidebar.sb-compact .sb-group-btn { display: none !important; }
+      #sidebar.sb-compact .sb-group .sb-group-body { display: flex; }
+      #sidebar.sb-compact .nav-item { justify-content: center; padding: 0; }
+      #sidebar.sb-compact .nav-item .sb-dot { display: none; }
+      #sidebar.sb-compact > div:first-child { flex-direction: column; }
+      #sidebar.sb-compact .sb-compact-icon { transform: rotate(180deg); }
+      #sidebar.sb-compact .sb-user { flex-direction: column; background: transparent; padding: 0; }
+    }
+
     /* Matriks Selisih RAB: mode layar penuh */
     #srMatrixCard.sr-fullscreen { position: fixed !important; inset: 0; z-index: 60; border-radius: 0 !important; border: 0 !important; display: flex; flex-direction: column; }
     #srMatrixCard.sr-fullscreen .sr-scroll { max-height: none !important; flex: 1 1 auto; }
@@ -384,99 +415,101 @@
     <div id="sidebarOverlay" onclick="window.AppModule.toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-30 hidden md:hidden transition-opacity"></div>
 
     <!-- SIDEBAR -->
-    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 -translate-x-full md:translate-x-0 bg-slate-900 text-slate-300 w-64 flex-shrink-0 flex flex-col justify-between transition-transform duration-300 z-40 shadow-2xl h-full border-r border-slate-800">
-      <div>
-        <div class="p-5 flex items-center justify-between border-b border-slate-800/80 bg-slate-950/40">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pln-cyan to-pln-blue flex items-center justify-center text-white shadow-md">
-              <i class="fa-solid fa-bolt text-sm"></i>
-            </div>
-            <div>
-              <h2 class="font-extrabold text-white tracking-wider text-sm leading-tight flex items-center gap-1.5">
-                SIM-ALKER <span class="bg-pln-cyan/20 text-pln-cyan text-[9px] font-bold px-1.5 py-0.5 rounded border border-pln-cyan/30">2026</span>
-              </h2>
-              <p class="text-[10px] text-slate-400 font-medium truncate max-w-[130px]" id="sidebarUlpText">PLN ES SBU</p>
-            </div>
-          </div>
-          <button onclick="window.AppModule.toggleMobileSidebar()" class="md:hidden text-slate-400 hover:text-white p-1">
-            <i class="fa-solid fa-xmark text-lg"></i>
-          </button>
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 -translate-x-full md:translate-x-0 z-40 flex-shrink-0 w-[280px] md:w-[272px] m-3 md:m-4 h-[calc(100%-1.5rem)] md:h-[calc(100%-2rem)] bg-white/95 backdrop-blur-xl border border-slate-200 rounded-[26px] shadow-[0_30px_60px_-24px_rgba(0,59,92,0.45)] flex flex-col transition-all duration-300">
+      <!-- Header -->
+      <div class="flex items-center gap-2.5 p-4 pb-3">
+        <span class="w-10 h-10 rounded-xl bg-pln-darkblue text-pln-yellow flex items-center justify-center flex-shrink-0 shadow-md">
+          <i class="fa-solid fa-bolt"></i>
+        </span>
+        <div class="sb-label flex-1 min-w-0">
+          <p class="font-extrabold text-[15px] text-slate-900 leading-tight flex items-center gap-1.5">SIM-ALKER <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-pln-yellow/25 text-amber-800">2026</span></p>
+          <p class="text-[11px] text-slate-500 truncate" id="sidebarUlpText">PLN ES SBU</p>
         </div>
-
-        <div class="p-3.5 mx-3 my-3 bg-gradient-to-r from-slate-800/90 to-slate-800/40 rounded-2xl border border-slate-700/60 flex items-center gap-3 shadow-inner">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-pln-cyan to-pln-blue text-white flex items-center justify-center font-black text-xs uppercase shadow-md" id="userAvatar">
-            A
-          </div>
-          <div class="overflow-hidden">
-            <p class="text-xs font-bold text-white truncate" id="userFullName">Administrator</p>
-            <span class="inline-block text-[10px] font-semibold px-2 py-0.2 bg-blue-500/20 text-blue-300 rounded-md border border-blue-500/30 capitalize" id="userRoleBadge">Admin</span>
-          </div>
-        </div>
-
-        <nav class="px-3 py-1 space-y-1 text-xs">
-          <a href="#" onclick="window.AppModule.showPage('dashboard')" id="nav-dashboard" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white bg-slate-800 text-white">
-            <i class="fa-solid fa-chart-pie text-sm w-5 text-pln-cyan"></i>
-            <span>Dashboard</span>
-          </a>
-          <a href="#" onclick="window.AppModule.showPage('transaksi')" id="nav-transaksi" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white">
-            <i class="fa-solid fa-right-left text-sm w-5 text-amber-400"></i>
-            <span>Transaksi ALKER</span>
-          </a>
-          <a href="#" onclick="window.AppModule.showPage('logRetur')" id="nav-logRetur" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white admin-only">
-            <i class="fa-solid fa-rotate-left text-sm w-5 text-indigo-400"></i>
-            <span>Log Retur ALKER</span>
-          </a>
-          <a href="#" onclick="window.AppModule.showPage('selisihRab')" id="nav-selisihRab" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white">
-            <i class="fa-solid fa-scale-unbalanced-flip text-sm w-5 text-yellow-400"></i>
-            <span>ALKER Selisih RAB</span>
-          </a>
-          <a href="#" onclick="window.AppModule.showPage('stok')" id="nav-stok" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white admin-only">
-            <i class="fa-solid fa-boxes-stacked text-sm w-5 text-emerald-400"></i>
-            <span>Stok ALKER</span>
-          </a>
-          <a href="#" onclick="window.AppModule.showPage('expired')" id="nav-expired" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white admin-only">
-            <i class="fa-solid fa-clock-rotate-left text-sm w-5 text-rose-400"></i>
-            <span>Masa Ekonomis & Expired</span>
-          </a>
-          <a href="#" onclick="window.AppModule.showPage('master')" id="nav-master" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white admin-only">
-            <i class="fa-solid fa-database text-sm w-5 text-cyan-400"></i>
-            <span>Master Data ALKER</span>
-          </a>
-          
-          <div class="pt-2 pb-1 px-3">
-            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Kendaraan & K3</p>
-          </div>
-
-          <a href="#" onclick="window.AppModule.showPage('kendaraan')" id="nav-kendaraan" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white admin-only">
-            <i class="fa-solid fa-truck-pickup text-sm w-5 text-sky-400"></i>
-            <span>Database Kendaraan</span>
-          </a>
-          <a href="#" onclick="window.AppModule.showPage('safely')" id="nav-safely" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white">
-            <i class="fa-solid fa-shield-heart text-sm w-5 text-emerald-400"></i>
-            <span>Dashboard Safely</span>
-          </a>
-          <a href="#" onclick="window.AppModule.showPage('cctv')" id="nav-cctv" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white">
-            <i class="fa-solid fa-video text-sm w-5 text-rose-400"></i>
-            <span>Monitoring CCTV</span>
-          </a>
-          <!-- MENU BARU: SAFETY RANGER -->
-          <a href="#" onclick="window.AppModule.showPage('ranger')" id="nav-ranger" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white">
-            <i class="fa-solid fa-person-military-pointing text-sm w-5 text-emerald-400"></i>
-            <span>Safety Ranger</span>
-          </a>
-          <!-- MENU BARU: MONITORING KESEHATAN -->
-          <a href="#" onclick="window.AppModule.showPage('kesehatan')" id="nav-kesehatan" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-slate-400 hover:bg-slate-800 hover:text-white">
-            <i class="fa-solid fa-notes-medical text-sm w-5 text-rose-400"></i>
-            <span>Monitoring Kesehatan</span>
-          </a>
-        </nav>
+        <button type="button" onclick="window.AppModule.toggleSidebarCompact()" class="w-11 h-11 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-pln-blue hover:border-pln-cyan transition flex items-center justify-center flex-shrink-0" aria-label="Ciutkan / tutup menu" title="Ciutkan menu">
+          <i class="fa-solid fa-xmark md:hidden"></i>
+          <i class="fa-solid fa-angles-left hidden md:inline sb-compact-icon"></i>
+        </button>
       </div>
 
-      <div class="p-3.5 border-t border-slate-800 bg-slate-950/30">
-        <button onclick="window.AppModule.logout()" class="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white rounded-xl text-xs font-bold transition border border-rose-500/20 active:scale-98">
-          <i class="fa-solid fa-right-from-bracket"></i>
-          <span>Keluar Aplikasi</span>
+      <!-- Aksi cepat -->
+      <div class="px-4 pb-3">
+        <button type="button" onclick="window.AppModule.openModalForm('Barang Keluar'); window.AppModule.closeMobileSidebar();" class="sb-quick w-full min-h-[44px] rounded-xl bg-pln-yellow hover:bg-amber-400 text-slate-950 text-[13px] font-extrabold flex items-center justify-center gap-2 transition shadow-sm active:scale-95" title="Transaksi Baru">
+          <i class="fa-solid fa-plus"></i><span class="sb-label">Transaksi Baru</span>
         </button>
+      </div>
+
+      <!-- Menu -->
+      <nav aria-label="Menu utama" class="flex-1 overflow-y-auto px-3 pb-2 space-y-1">
+        <div class="sb-group" id="sbGroup-alker">
+          <button type="button" class="sb-group-btn" onclick="window.AppModule.toggleNavGroup('alker')" aria-expanded="true">
+            <span>ALAT KERJA (ALKER)</span>
+            <span class="flex items-center gap-2"><span class="sb-count">7 menu</span><i class="fa-solid fa-chevron-down sb-chev"></i></span>
+          </button>
+          <div class="sb-group-body">
+            <a href="#" onclick="window.AppModule.showPage('dashboard'); return false;" id="nav-dashboard" class="nav-item is-active" aria-current="page" title="Dashboard">
+              <i class="fa-solid fa-chart-pie"></i><span class="sb-label flex-1">Dashboard</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('transaksi'); return false;" id="nav-transaksi" class="nav-item" title="Transaksi ALKER">
+              <i class="fa-solid fa-right-left"></i><span class="sb-label flex-1">Transaksi ALKER</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('logRetur'); return false;" id="nav-logRetur" class="nav-item admin-only" title="Log Retur ALKER">
+              <i class="fa-solid fa-rotate-left"></i><span class="sb-label flex-1">Log Retur ALKER</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('selisihRab'); return false;" id="nav-selisihRab" class="nav-item" title="ALKER Selisih RAB">
+              <i class="fa-solid fa-scale-unbalanced-flip"></i><span class="sb-label flex-1">ALKER Selisih RAB</span>
+              <span id="navSrBadge" class="sb-label hidden px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold"></span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('stok'); return false;" id="nav-stok" class="nav-item admin-only" title="Stok ALKER">
+              <i class="fa-solid fa-boxes-stacked"></i><span class="sb-label flex-1">Stok ALKER</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('expired'); return false;" id="nav-expired" class="nav-item admin-only" title="Masa Ekonomis &amp; Expired">
+              <i class="fa-solid fa-clock-rotate-left"></i><span class="sb-label flex-1">Masa Ekonomis &amp; Expired</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('master'); return false;" id="nav-master" class="nav-item admin-only" title="Master Data ALKER">
+              <i class="fa-solid fa-database"></i><span class="sb-label flex-1">Master Data ALKER</span><span class="sb-dot"></span>
+            </a>
+          </div>
+        </div>
+
+        <div class="h-px bg-slate-200 mx-2 my-2"></div>
+
+        <div class="sb-group" id="sbGroup-k3">
+          <button type="button" class="sb-group-btn" onclick="window.AppModule.toggleNavGroup('k3')" aria-expanded="true">
+            <span>KENDARAAN &amp; K3</span>
+            <span class="flex items-center gap-2"><span class="sb-count">5 menu</span><i class="fa-solid fa-chevron-down sb-chev"></i></span>
+          </button>
+          <div class="sb-group-body">
+            <a href="#" onclick="window.AppModule.showPage('kendaraan'); return false;" id="nav-kendaraan" class="nav-item admin-only" title="Database Kendaraan">
+              <i class="fa-solid fa-truck-pickup"></i><span class="sb-label flex-1">Database Kendaraan</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('safely'); return false;" id="nav-safely" class="nav-item" title="Dashboard Safely">
+              <i class="fa-solid fa-shield-heart"></i><span class="sb-label flex-1">Dashboard Safely</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('cctv'); return false;" id="nav-cctv" class="nav-item" title="Monitoring CCTV">
+              <i class="fa-solid fa-video"></i><span class="sb-label flex-1">Monitoring CCTV</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('ranger'); return false;" id="nav-ranger" class="nav-item" title="Safety Ranger">
+              <i class="fa-solid fa-person-military-pointing"></i><span class="sb-label flex-1">Safety Ranger</span><span class="sb-dot"></span>
+            </a>
+            <a href="#" onclick="window.AppModule.showPage('kesehatan'); return false;" id="nav-kesehatan" class="nav-item" title="Monitoring Kesehatan">
+              <i class="fa-solid fa-notes-medical"></i><span class="sb-label flex-1">Monitoring Kesehatan</span><span class="sb-dot"></span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Profil & Keluar -->
+      <div class="p-3">
+        <div class="sb-user flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-100">
+          <span class="w-9 h-9 rounded-xl bg-pln-blue text-white font-extrabold text-sm flex items-center justify-center flex-shrink-0" id="userAvatar">A</span>
+          <div class="sb-label flex-1 min-w-0">
+            <p class="text-xs font-bold text-slate-900 truncate" id="userFullName">Administrator</p>
+            <span class="text-[11px] text-slate-500 capitalize" id="userRoleBadge">Admin</span>
+          </div>
+          <button type="button" onclick="window.AppModule.logout()" class="w-11 h-11 rounded-xl bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white transition flex items-center justify-center flex-shrink-0" aria-label="Keluar aplikasi" title="Keluar aplikasi">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -2830,12 +2863,65 @@
         }
       }
 
+      // ===== Sidebar mengambang: grup lipat, mode ringkas, badge =====
+      var SB_GROUP_KEY = 'sim_alker_nav_groups';
+      var SB_COMPACT_KEY = 'sim_alker_sb_compact';
+
+      function toggleNavGroup(id, forceOpen) {
+        var grp = document.getElementById('sbGroup-' + id);
+        if (!grp) return;
+        var collapsed = typeof forceOpen === 'boolean' ? !forceOpen : !grp.classList.contains('sb-collapsed');
+        grp.classList.toggle('sb-collapsed', collapsed);
+        var btn = grp.querySelector('.sb-group-btn');
+        if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        try {
+          var st = JSON.parse(localStorage.getItem(SB_GROUP_KEY) || '{}');
+          st[id] = collapsed;
+          localStorage.setItem(SB_GROUP_KEY, JSON.stringify(st));
+        } catch (e) {}
+      }
+
+      function toggleSidebarCompact() {
+        if (window.innerWidth < 768) { closeMobileSidebar(); return; }
+        var sb = document.getElementById('sidebar');
+        var on = !sb.classList.contains('sb-compact');
+        sb.classList.toggle('sb-compact', on);
+        try { localStorage.setItem(SB_COMPACT_KEY, on ? '1' : '0'); } catch (e) {}
+        setTimeout(function() { window.dispatchEvent(new Event('resize')); }, 320);
+      }
+
+      function initSidebarState() {
+        try {
+          var st = JSON.parse(localStorage.getItem(SB_GROUP_KEY) || '{}');
+          Object.keys(st).forEach(function(id) { if (st[id]) toggleNavGroup(id, false); });
+          if (localStorage.getItem(SB_COMPACT_KEY) === '1' && window.innerWidth >= 768) {
+            document.getElementById('sidebar').classList.add('sb-compact');
+          }
+          var raw = localStorage.getItem('SIM_ALKER_SELISIH_RAB');
+          if (raw) updateSrNavBadge(JSON.parse(raw));
+        } catch (e) {}
+      }
+
+      function updateSrNavBadge(data) {
+        var badge = document.getElementById('navSrBadge');
+        if (!badge || !data) return;
+        var kurang = 0;
+        (data.units || []).forEach(function(u) {
+          (u.items || []).forEach(function(it) {
+            (it.v || []).forEach(function(v) { kurang += Math.max(0, (Number(v[0]) || 0) - (Number(v[1]) || 0)); });
+          });
+        });
+        badge.innerText = kurang > 0 ? '−' + kurang.toLocaleString('id-ID') : '';
+        badge.title = kurang > 0 ? 'Total kekurangan semua unit: ' + kurang + ' unit' : '';
+        badge.classList.toggle('hidden', !(kurang > 0));
+      }
+
       function showPage(pageId) {
         closeMobileSidebar();
         document.querySelectorAll('.app-page').forEach(function(p) { p.classList.add('d-none'); });
         document.querySelectorAll('.nav-item').forEach(function(n) {
-          n.classList.remove('bg-slate-800', 'text-white');
-          n.classList.add('text-slate-400');
+          n.classList.remove('is-active');
+          n.removeAttribute('aria-current');
         });
 
         var targetPage = document.getElementById('page-' + pageId);
@@ -2843,8 +2929,10 @@
 
         var targetNav = document.getElementById('nav-' + pageId);
         if (targetNav) {
-          targetNav.classList.remove('text-slate-400');
-          targetNav.classList.add('bg-slate-800', 'text-white');
+          targetNav.classList.add('is-active');
+          targetNav.setAttribute('aria-current', 'page');
+          var grp = targetNav.closest('.sb-group');
+          if (grp && grp.classList.contains('sb-collapsed')) toggleNavGroup(grp.id.replace('sbGroup-', ''), true);
         }
 
         var titles = {
@@ -5149,6 +5237,7 @@
           } else errBox.classList.add('d-none');
         }
 
+        updateSrNavBadge(selisihRabData);
         var view = buildSelisihRabView();
         srLastView = view;
 
@@ -5402,10 +5491,14 @@
         resetSelisihRabFilters: resetSelisihRabFilters,
         exportSelisihRabCSV: exportSelisihRabCSV,
         srDrillUnit: srDrillUnit,
-        toggleSrFullscreen: toggleSrFullscreen
+        toggleSrFullscreen: toggleSrFullscreen,
+        toggleNavGroup: toggleNavGroup,
+        toggleSidebarCompact: toggleSidebarCompact,
+        closeMobileSidebar: closeMobileSidebar
       };
 
       document.addEventListener('DOMContentLoaded', function() {
+        initSidebarState();
         checkLoginState();
       });
 
