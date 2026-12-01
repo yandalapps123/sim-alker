@@ -762,160 +762,101 @@
           </div>
         </section>
 
-        <!-- PAGE 3B: ALKER SELISIH RAB (DASHBOARD DINAMIS) -->
-        <section id="page-selisihRab" class="app-page d-none space-y-5 animate-fadeIn">
+        <!-- PAGE 3B: ALKER SELISIH RAB (DESAIN C - MATRIX OPS) -->
+        <section id="page-selisihRab" class="app-page d-none animate-fadeIn">
+          <div class="flex flex-col lg:flex-row gap-5 items-stretch lg:items-start">
 
-          <!-- Header -->
-          <div class="bg-gradient-to-r from-pln-navy via-slate-900 to-pln-darkblue p-5 rounded-3xl text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4 border border-slate-800 relative overflow-hidden">
-            <div class="absolute -right-10 -top-10 w-48 h-48 bg-pln-cyan/20 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="z-10">
-              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-pln-yellow text-[10px] font-extrabold uppercase tracking-wider mb-2 border border-white/10">
-                <i class="fa-solid fa-scale-unbalanced-flip"></i> Monitoring Kebutuhan vs Realisasi
-              </div>
-              <h3 class="font-extrabold text-lg tracking-tight">ALKER Selisih RAB per Unit &amp; Regu</h3>
-              <p class="text-xs text-slate-300 mt-1">Sumber: Spreadsheet RAB ALKER &mdash; HAR AREA, Indrapura, Ploso, Tandes, Perak, Kenjeran, Embong Wungu.</p>
-            </div>
-            <div class="z-10 flex flex-wrap items-center gap-2">
-              <span id="srUpdatedBadge" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 border border-white/15 text-slate-200">
-                <i class="fa-regular fa-clock mr-1"></i> Belum dimuat
-              </span>
-              <button type="button" onclick="window.AppModule.exportSelisihRabCSV()" class="px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold transition border border-white/20 flex items-center gap-1.5 active:scale-95">
-                <i class="fa-solid fa-file-csv"></i> Export CSV
-              </button>
-              <button type="button" onclick="window.AppModule.loadSelisihRab(true)" class="px-3.5 py-2 bg-pln-yellow hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition shadow-md flex items-center gap-1.5 active:scale-95">
-                <i class="fa-solid fa-rotate" id="srRefreshIcon"></i> Refresh Data
-              </button>
-            </div>
-          </div>
+            <!-- Rail Unit -->
+            <nav aria-label="Pilih unit" class="w-full lg:w-56 flex-shrink-0 bg-pln-navy rounded-3xl p-3 shadow-card lg:sticky lg:top-24">
+              <p class="hidden lg:block px-3 pt-1 pb-2 text-[10px] font-bold tracking-widest text-slate-400">UNIT</p>
+              <div id="srUnitRail" class="flex lg:flex-col gap-1 overflow-x-auto"></div>
+            </nav>
 
-          <div id="srErrorBox" class="d-none p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold"></div>
-
-          <!-- Filter -->
-          <div class="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-card">
-            <div class="flex flex-col lg:flex-row lg:items-center gap-3">
-              <div class="flex flex-wrap items-center gap-2 flex-1">
-                <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                  <i class="fa-solid fa-building text-slate-400 text-xs"></i>
-                  <select id="srFilterUnit" onchange="window.AppModule.onSelisihRabUnitChange()" class="text-xs bg-transparent focus:outline-none font-bold text-slate-700">
-                    <option value="">Semua Unit</option>
-                  </select>
+            <div class="flex-1 min-w-0 space-y-4">
+              <!-- Header -->
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="srTitle">Matriks Selisih · Semua Unit</h2>
+                  <p class="text-xs text-slate-500 mt-0.5" id="srUpdatedBadge">Belum dimuat</p>
                 </div>
-                <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                  <i class="fa-solid fa-people-group text-slate-400 text-xs"></i>
-                  <select id="srFilterRegu" onchange="window.AppModule.renderSelisihRab()" class="text-xs bg-transparent focus:outline-none font-bold text-slate-700">
-                    <option value="">Semua Regu</option>
-                  </select>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="window.AppModule.exportSelisihRabCSV()" class="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition border border-slate-200 flex items-center gap-1.5 active:scale-95">
+                    <i class="fa-solid fa-file-csv text-emerald-600"></i> Export CSV
+                  </button>
+                  <button type="button" onclick="window.AppModule.loadSelisihRab(true)" class="h-10 px-4 bg-pln-yellow hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition shadow-md flex items-center gap-1.5 active:scale-95">
+                    <i class="fa-solid fa-rotate" id="srRefreshIcon"></i> Refresh Data
+                  </button>
                 </div>
-                <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                  <i class="fa-solid fa-filter text-slate-400 text-xs"></i>
-                  <select id="srFilterStatus" onchange="window.AppModule.renderSelisihRab()" class="text-xs bg-transparent focus:outline-none font-bold text-slate-700">
-                    <option value="">Semua Status</option>
-                    <option value="KURANG">Kurang dari RAB</option>
-                    <option value="SESUAI">Sesuai RAB</option>
-                    <option value="LEBIH">Lebih dari RAB</option>
-                    <option value="RUSAK">Ada yang Rusak</option>
-                  </select>
+              </div>
+
+              <!-- Chips ringkasan -->
+              <div id="srChips" class="flex flex-wrap gap-2"></div>
+
+              <!-- Filter -->
+              <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-card flex flex-col md:flex-row md:items-center gap-2.5">
+                <select id="srFilterUnit" class="d-none" aria-hidden="true" tabindex="-1"><option value="">Semua Unit</option></select>
+                <div class="flex flex-wrap items-center gap-2 flex-1">
+                  <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 h-10">
+                    <i class="fa-solid fa-people-group text-slate-400 text-xs"></i>
+                    <label for="srFilterRegu" class="sr-only">Regu</label>
+                    <select id="srFilterRegu" onchange="window.AppModule.renderSelisihRab()" class="text-xs bg-transparent focus:outline-none font-bold text-slate-700">
+                      <option value="">Semua Regu</option>
+                    </select>
+                  </div>
+                  <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 h-10">
+                    <i class="fa-solid fa-filter text-slate-400 text-xs"></i>
+                    <label for="srFilterStatus" class="sr-only">Status</label>
+                    <select id="srFilterStatus" onchange="window.AppModule.renderSelisihRab()" class="text-xs bg-transparent focus:outline-none font-bold text-slate-700">
+                      <option value="">Semua Status</option>
+                      <option value="KURANG">Kurang dari RAB</option>
+                      <option value="SESUAI">Sesuai RAB</option>
+                      <option value="LEBIH">Lebih dari RAB</option>
+                      <option value="RUSAK">Ada yang Rusak</option>
+                    </select>
+                  </div>
+                  <button type="button" onclick="window.AppModule.resetSelisihRabFilters()" class="h-10 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition">Reset</button>
                 </div>
-                <button type="button" onclick="window.AppModule.resetSelisihRabFilters()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition">Reset</button>
+                <div class="relative w-full md:w-64">
+                  <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
+                  <label for="srSearchInput" class="sr-only">Cari alat</label>
+                  <input type="text" id="srSearchInput" onkeyup="window.AppModule.renderSelisihRab()" placeholder="Cari nama alat..." class="w-full h-10 pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pln-cyan">
+                </div>
               </div>
-              <div class="relative w-full lg:w-64">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
-                <input type="text" id="srSearchInput" onkeyup="window.AppModule.renderSelisihRab()" placeholder="Cari nama alat..." class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pln-cyan">
+
+              <div id="srErrorBox" class="d-none p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold"></div>
+
+              <div class="flex flex-col xl:flex-row gap-4 items-stretch xl:items-start">
+                <!-- Heatmap -->
+                <div class="flex-1 min-w-0 bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
+                  <div class="overflow-auto max-h-[72vh]">
+                    <table class="w-full border-separate text-xs" style="border-spacing: 4px;">
+                      <thead id="srTableHead" class="sticky top-0 z-10 bg-white"></thead>
+                      <tbody id="srTableBody">
+                        <tr><td class="p-8 text-center text-slate-400 font-medium">Memuat data RAB ALKER...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-4 px-4 py-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500">
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-rose-600"></span>Kurang (real / RAB)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-200"></span>Sesuai</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-amber-200"></span>Lebih</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-100 border border-slate-200"></span>Tidak ada RAB</span>
+                    <span class="flex items-center gap-1.5"><span class="text-amber-600 font-black">⚠</span>Ada rusak</span>
+                  </div>
+                </div>
+
+                <!-- Panel kanan -->
+                <aside class="w-full xl:w-72 flex-shrink-0 space-y-4">
+                  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5">
+                    <h3 class="text-sm font-extrabold text-slate-900 mb-3" id="srKurangTitle">Kekurangan per Unit</h3>
+                    <div id="srKurangList" class="space-y-3"></div>
+                  </div>
+                  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5">
+                    <h3 class="text-sm font-extrabold text-slate-900 mb-3">Prioritas Pengadaan</h3>
+                    <div id="srTopList" class="space-y-1.5"></div>
+                  </div>
+                </aside>
               </div>
-            </div>
-            <p class="text-[11px] text-slate-400 mt-2.5" id="srScopeText">Klik batang grafik unit untuk melihat rincian per regu.</p>
-          </div>
-
-          <!-- KPI -->
-          <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card border-l-4 border-l-slate-500">
-              <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Kebutuhan RAB</p>
-              <h4 class="text-2xl font-black text-slate-800 mt-1" id="srKpiRab">0</h4>
-              <span class="text-[10px] text-slate-400 font-medium" id="srKpiJenis">0 jenis alat</span>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card border-l-4 border-l-pln-blue">
-              <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Realisasi Unit</p>
-              <h4 class="text-2xl font-black text-pln-blue mt-1" id="srKpiReal">0</h4>
-              <span class="text-[10px] text-slate-400 font-medium">unit terpenuhi</span>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card border-l-4 border-l-rose-500">
-              <p class="text-[10px] font-bold uppercase text-rose-500 tracking-wider">Kekurangan</p>
-              <h4 class="text-2xl font-black text-rose-600 mt-1" id="srKpiKurang">0</h4>
-              <span class="text-[10px] text-rose-500 font-semibold" id="srKpiKurangJenis">0 jenis alat kurang</span>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card border-l-4 border-l-sky-400">
-              <p class="text-[10px] font-bold uppercase text-sky-600 tracking-wider">Kelebihan</p>
-              <h4 class="text-2xl font-black text-sky-600 mt-1" id="srKpiLebih">0</h4>
-              <span class="text-[10px] text-slate-400 font-medium">di atas RAB</span>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card border-l-4 border-l-emerald-500">
-              <p class="text-[10px] font-bold uppercase text-emerald-600 tracking-wider">Pemenuhan RAB</p>
-              <h4 class="text-2xl font-black text-emerald-600 mt-1" id="srKpiPersen">0%</h4>
-              <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1.5"><div id="srKpiPersenBar" class="bg-emerald-500 h-1.5 rounded-full transition-all" style="width:0%"></div></div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card border-l-4 border-l-amber-500">
-              <p class="text-[10px] font-bold uppercase text-amber-600 tracking-wider">Alat Rusak</p>
-              <h4 class="text-2xl font-black text-amber-600 mt-1" id="srKpiRusak">0</h4>
-              <span class="text-[10px] text-slate-400 font-medium">perlu penggantian</span>
-            </div>
-          </div>
-
-          <!-- Grafik baris 1 -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200/80 shadow-card p-5">
-              <h4 class="font-bold text-xs text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-1.5">
-                <i class="fa-solid fa-chart-column text-pln-blue"></i> <span id="srChart1Title">RAB vs Realisasi per Unit</span>
-              </h4>
-              <div class="relative w-full h-72"><canvas id="srChartUnit"></canvas></div>
-            </div>
-            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5">
-              <h4 class="font-bold text-xs text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-1.5">
-                <i class="fa-solid fa-ranking-star text-amber-500"></i> <span id="srRankTitle">Peringkat Pemenuhan</span>
-              </h4>
-              <div id="srRankList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
-            </div>
-          </div>
-
-          <!-- Grafik baris 2 -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200/80 shadow-card p-5">
-              <h4 class="font-bold text-xs text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-1.5">
-                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> Top 10 Alat dengan Kekurangan Terbesar
-              </h4>
-              <div class="relative w-full h-80"><canvas id="srChartTop"></canvas></div>
-            </div>
-            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 flex flex-col">
-              <h4 class="font-bold text-xs text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-1.5">
-                <i class="fa-solid fa-chart-pie text-pln-blue"></i> Komposisi Status Jenis Alat
-              </h4>
-              <div class="relative w-full h-56"><canvas id="srChartStatus"></canvas></div>
-              <div id="srStatusLegend" class="grid grid-cols-3 gap-2 mt-4 text-center"></div>
-            </div>
-          </div>
-
-          <!-- Tabel matriks -->
-          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
-            <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
-                  <i class="fa-solid fa-table-cells text-pln-blue"></i> Matriks Selisih ALKER
-                </h3>
-                <p class="text-xs text-slate-400 mt-0.5">Angka sel = <b>Realisasi / RAB</b>. Arahkan kursor ke sel untuk melihat jumlah rusak.</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-                <span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 border border-rose-200">Kurang</span>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 border border-emerald-200">Sesuai</span>
-                <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-700 border border-sky-200">Lebih</span>
-                <span class="px-2 py-0.5 rounded-md bg-slate-50 text-slate-400 border border-slate-200">Tidak ada RAB</span>
-              </div>
-            </div>
-            <div class="overflow-auto max-h-[70vh]">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead id="srTableHead" class="sticky top-0 z-10"></thead>
-                <tbody id="srTableBody" class="divide-y divide-slate-100 bg-white">
-                  <tr><td class="p-8 text-center text-slate-400 font-medium">Memuat data RAB ALKER...</td></tr>
-                </tbody>
-              </table>
             </div>
           </div>
         </section>
@@ -4901,7 +4842,14 @@
             useCORS: true,
             allowTaint: true,
             logging: false,
-            windowWidth: Math.max(activePage.scrollWidth + 60, 1360)
+            windowWidth: Math.max(activePage.scrollWidth + 60, 1360),
+            onclone: function(doc) {
+              // html2canvas salah menghitung letter-spacing (tracking-*) -> teks kapital berantakan
+              doc.querySelectorAll('*').forEach(function(el) {
+                var ls = doc.defaultView.getComputedStyle(el).letterSpacing;
+                if (ls && ls !== 'normal' && ls !== '0px') el.style.letterSpacing = 'normal';
+              });
+            }
           }).then(function(canvas) {
             prevStyles.forEach(function(item) { item.el.style.overflow = item.overflow; });
             hideFullLoading();
@@ -4930,19 +4878,17 @@
       }
 
       // ====================================================
-      // MODUL ALKER SELISIH RAB (DASHBOARD DINAMIS)
+      // MODUL ALKER SELISIH RAB (DESAIN C - MATRIX OPS)
       // ====================================================
       var SR_CACHE_KEY = 'SIM_ALKER_SELISIH_RAB';
       var selisihRabData = null;
       var srLoading = false;
-      var srChartUnit = null, srChartTop = null, srChartStatus = null;
       var srLastView = null;
 
       function srKey(name) { return String(name || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
       function srFmt(n) { return Number(n || 0).toLocaleString('id-ID'); }
-      function srTitleCase(s) {
-        return String(s || '').toLowerCase().replace(/\b[a-z]/g, function(c) { return c.toUpperCase(); });
-      }
+      function srPct(n) { return Number(n || 0).toFixed(1).replace('.', ',') + '%'; }
+      function srJsArg(s) { return escapeHTML(String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
 
       function ensureSelisihRabLoaded() {
         if (!selisihRabData) {
@@ -4950,13 +4896,14 @@
             var raw = localStorage.getItem(SR_CACHE_KEY);
             if (raw) { selisihRabData = JSON.parse(raw); populateSelisihRabFilters(); renderSelisihRab(); }
           } catch (e) {}
-          loadSelisihRab(false);
         } else {
           renderSelisihRab();
         }
+        // Selalu ambil data terbaru dari sheet setiap menu dibuka
+        loadSelisihRab(true, true);
       }
 
-      function loadSelisihRab(force) {
+      function loadSelisihRab(force, silent) {
         if (srLoading) return;
         var token = Auth.getToken();
         if (!token) return;
@@ -4974,7 +4921,7 @@
               try { localStorage.setItem(SR_CACHE_KEY, JSON.stringify(res)); } catch (e) {}
               populateSelisihRabFilters();
               renderSelisihRab();
-              if (force) {
+              if (force && !silent) {
                 Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Data RAB ALKER diperbarui', showConfirmButton: false, timer: 2000 });
               }
             } else {
@@ -5043,11 +4990,11 @@
       function srDrillUnit(unitName) {
         var unitSel = document.getElementById('srFilterUnit');
         if (!unitSel) return;
-        unitSel.value = unitName;
+        unitSel.value = unitName || '';
         onSelisihRabUnitChange();
       }
 
-      // Hitung agregasi sesuai filter Unit & Regu
+      // Agregasi sesuai filter Unit & Regu (selisih dihitung per sel alat-regu)
       function buildSelisihRabView() {
         var unit = (document.getElementById('srFilterUnit') || {}).value || '';
         var regu = (document.getElementById('srFilterRegu') || {}).value || '';
@@ -5113,6 +5060,61 @@
         };
       }
 
+      // Statistik pemenuhan tiap unit (semua regu) untuk rail kiri
+      function srUnitStats() {
+        var out = [], all = { rab: 0, kurang: 0 };
+        (selisihRabData.units || []).forEach(function(u) {
+          var rab = 0, kurang = 0;
+          (u.items || []).forEach(function(it) {
+            (it.v || []).forEach(function(v) {
+              var a = Number(v[0]) || 0, b = Number(v[1]) || 0;
+              rab += a; kurang += Math.max(0, a - b);
+            });
+          });
+          all.rab += rab; all.kurang += kurang;
+          out.push({ unit: u.unit, p: rab > 0 ? ((rab - kurang) / rab) * 100 : null });
+        });
+        return { list: out, all: all.rab > 0 ? ((all.rab - all.kurang) / all.rab) * 100 : null };
+      }
+
+      function renderSrRail(view) {
+        var rail = document.getElementById('srUnitRail');
+        if (!rail) return;
+        var st = srUnitStats();
+        function item(label, value, p) {
+          var active = (view.unit || '') === value;
+          var cls = active
+            ? 'bg-pln-yellow text-pln-navy font-extrabold'
+            : 'text-slate-300 hover:bg-white/10 hover:text-white font-semibold';
+          var pTxt = p === null || p === undefined ? '' : '<span class="font-mono text-[11px] ' + (active ? 'text-pln-navy' : (p < 75 ? 'text-rose-300' : 'text-slate-400')) + '">' + srPct(p) + '</span>';
+          return '<button type="button" onclick="window.AppModule.srDrillUnit(\'' + srJsArg(value) + '\')"' + (active ? ' aria-current="page"' : '') +
+            ' class="min-h-[44px] flex-shrink-0 flex items-center justify-between gap-3 px-3 rounded-xl text-xs text-left whitespace-nowrap transition ' + cls + '">' +
+            '<span>' + escapeHTML(label) + '</span>' + pTxt + '</button>';
+        }
+        rail.innerHTML = item('Semua Unit', '', st.all) + st.list.map(function(u) {
+          return item(String(u.unit).toLowerCase().replace(/\b[a-z]/g, function(c) { return c.toUpperCase(); }), u.unit, u.p);
+        }).join('');
+      }
+
+      function renderSrChips(view) {
+        var box = document.getElementById('srChips');
+        if (!box) return;
+        var t = view.total;
+        var p = t.rab > 0 ? ((t.rab - t.kurang) / t.rab) * 100 : 0;
+        var jenisKurang = view.rows.filter(function(r) { return r.status === 'KURANG'; }).length;
+        function chip(cls, label, val, title) {
+          return '<span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold ' + cls + '"' + (title ? ' title="' + title + '"' : '') + '>' + label +
+            ' <b class="font-mono text-[13px]">' + val + '</b></span>';
+        }
+        box.innerHTML =
+          chip('bg-white text-slate-700 border border-slate-200', 'RAB', srFmt(t.rab), view.rows.length + ' jenis alat') +
+          chip('bg-white text-pln-blue border border-slate-200', 'Real', srFmt(t.real)) +
+          chip('bg-rose-100 text-rose-800', 'Kurang', '−' + srFmt(t.kurang), jenisKurang + ' jenis alat kurang') +
+          chip('bg-amber-100 text-amber-800', 'Lebih', '+' + srFmt(t.lebih)) +
+          chip('bg-emerald-100 text-emerald-800', 'Pemenuhan', srPct(p)) +
+          (t.rusak ? chip('bg-orange-100 text-orange-800', 'Rusak', srFmt(t.rusak)) : '');
+      }
+
       function renderSelisihRab() {
         var tbody = document.getElementById('srTableBody');
         if (!tbody) return;
@@ -5121,8 +5123,8 @@
           return;
         }
 
-        var badge = document.getElementById('srUpdatedBadge');
-        if (badge) badge.innerHTML = '<i class="fa-regular fa-clock mr-1"></i> Update: ' + escapeHTML(selisihRabData.updatedAt || '-');
+        var upd = document.getElementById('srUpdatedBadge');
+        if (upd) upd.innerHTML = '<i class="fa-regular fa-clock mr-1"></i>Update ' + escapeHTML(selisihRabData.updatedAt || '-') + ' &middot; sumber: Spreadsheet RAB ALKER';
         var errBox = document.getElementById('srErrorBox');
         if (errBox) {
           var errs = selisihRabData.errors || [];
@@ -5134,171 +5136,45 @@
 
         var view = buildSelisihRabView();
         srLastView = view;
-        var t = view.total;
-        var persen = t.rab > 0 ? ((t.rab - t.kurang) / t.rab) * 100 : 0;
-        var jenisKurang = view.rows.filter(function(r) { return r.status === 'KURANG'; }).length;
 
-        document.getElementById('srKpiRab').innerText = srFmt(t.rab);
-        document.getElementById('srKpiJenis').innerText = view.rows.length + ' jenis alat';
-        document.getElementById('srKpiReal').innerText = srFmt(t.real);
-        document.getElementById('srKpiKurang').innerText = srFmt(t.kurang);
-        document.getElementById('srKpiKurangJenis').innerText = jenisKurang + ' jenis alat kurang';
-        document.getElementById('srKpiLebih').innerText = srFmt(t.lebih);
-        document.getElementById('srKpiPersen').innerText = persen.toFixed(1).replace('.', ',') + '%';
-        document.getElementById('srKpiPersenBar').style.width = Math.min(100, persen) + '%';
-        document.getElementById('srKpiRusak').innerText = srFmt(t.rusak);
+        var title = document.getElementById('srTitle');
+        if (title) title.innerText = 'Matriks Selisih · ' + (view.unit || 'Semua Unit') + (view.regu ? ' · ' + view.regu : '');
 
-        var scopeText = document.getElementById('srScopeText');
-        if (scopeText) {
-          scopeText.innerHTML = view.mode === 'unit'
-            ? 'Menampilkan <b>semua unit</b>' + (view.regu ? ' &middot; regu <b>' + escapeHTML(view.regu) + '</b>' : '') + '. Klik batang grafik unit untuk melihat rincian per regu.'
-            : 'Menampilkan unit <b>' + escapeHTML(view.unit) + '</b>' + (view.regu ? ' &middot; regu <b>' + escapeHTML(view.regu) + '</b>' : '') + ' &mdash; kolom matriks = regu.';
-        }
-
-        renderSelisihRabCharts(view);
-        renderSelisihRabRank(view);
+        renderSrRail(view);
+        renderSrChips(view);
+        renderSrAside(view);
         renderSelisihRabTable(view);
       }
 
-      function renderSelisihRabRank(view) {
-        var box = document.getElementById('srRankList');
-        var title = document.getElementById('srRankTitle');
-        if (title) title.innerText = view.mode === 'unit' ? 'Pemenuhan per Unit' : 'Pemenuhan per Regu';
-        if (!box) return;
-        var items = view.columns.map(function(c) {
-          var tt = c.total;
-          return { name: c.name, rab: tt.rab, kurang: tt.kurang, p: tt.rab > 0 ? ((tt.rab - tt.kurang) / tt.rab) * 100 : 0 };
-        }).filter(function(x) { return x.rab > 0; }).sort(function(a, b) { return b.p - a.p; });
-
-        if (!items.length) { box.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Tidak ada data.</p>'; return; }
-        box.innerHTML = items.map(function(x, i) {
-          var color = x.p >= 90 ? 'bg-emerald-500' : x.p >= 70 ? 'bg-cyan-500' : x.p >= 50 ? 'bg-amber-400' : 'bg-rose-500';
-          var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '<span class="text-[10px] font-bold text-slate-400">#' + (i + 1) + '</span>';
-          var click = view.mode === 'unit' ? ' onclick="window.AppModule.srDrillUnit(\'' + escapeHTML(x.name).replace(/'/g, '&#039;') + '\')" style="cursor:pointer"' : '';
-          return '<div class="p-2.5 rounded-2xl border border-slate-100 hover:border-pln-cyan hover:bg-slate-50 transition"' + click + '>' +
-            '<div class="flex items-center justify-between gap-2 mb-1">' +
-              '<span class="flex items-center gap-2 min-w-0"><span class="w-6 text-center">' + medal + '</span><span class="text-xs font-bold text-slate-800 truncate">' + escapeHTML(x.name) + '</span></span>' +
-              '<span class="text-xs font-black text-slate-800">' + x.p.toFixed(1).replace('.', ',') + '%</span>' +
-            '</div>' +
-            '<div class="w-full bg-slate-100 rounded-full h-1.5"><div class="' + color + ' h-1.5 rounded-full" style="width:' + Math.min(100, x.p) + '%"></div></div>' +
-            '<p class="text-[10px] text-rose-500 font-semibold mt-1">Kurang ' + srFmt(x.kurang) + ' dari ' + srFmt(x.rab) + ' unit</p>' +
-          '</div>';
-        }).join('');
-      }
-
-      function renderSelisihRabCharts(view) {
-        if (typeof Chart === 'undefined') return;
-        var dl = typeof ChartDataLabels !== 'undefined' ? [ChartDataLabels] : [];
-        var font = { family: 'Plus Jakarta Sans', size: 10 };
-
-        // Grafik 1: RAB vs Realisasi per Unit / Regu
-        var c1 = document.getElementById('srChartUnit');
-        var t1 = document.getElementById('srChart1Title');
-        if (t1) t1.innerText = view.mode === 'unit' ? 'RAB vs Realisasi per Unit' : 'RAB vs Realisasi per Regu — ' + view.unit;
-        if (c1) {
-          if (srChartUnit) srChartUnit.destroy();
-          var labels = view.columns.map(function(c) { return c.name; });
-          srChartUnit = new Chart(c1, {
-            type: 'bar',
-            data: {
-              labels: labels,
-              datasets: [
-                { label: 'RAB', data: view.columns.map(function(c) { return c.total.rab; }), backgroundColor: '#94a3b8', borderRadius: 6, barPercentage: 0.8, categoryPercentage: 0.7 },
-                { label: 'Realisasi', data: view.columns.map(function(c) { return c.total.real; }), backgroundColor: '#00A2E8', borderRadius: 6, barPercentage: 0.8, categoryPercentage: 0.7 },
-                { label: 'Kekurangan', data: view.columns.map(function(c) { return c.total.kurang; }), backgroundColor: '#f43f5e', borderRadius: 6, barPercentage: 0.8, categoryPercentage: 0.7 }
-              ]
-            },
-            options: {
-              responsive: true, maintainAspectRatio: false,
-              onClick: function(evt, els) {
-                if (view.mode === 'unit' && els && els.length) srDrillUnit(labels[els[0].index]);
-              },
-              onHover: function(evt, els) { if (evt.native) evt.native.target.style.cursor = (view.mode === 'unit' && els.length) ? 'pointer' : 'default'; },
-              plugins: {
-                legend: { position: 'top', labels: { font: font, usePointStyle: true, boxWidth: 8 } },
-                tooltip: { backgroundColor: '#0b192c', padding: 10, cornerRadius: 10 }
-              },
-              scales: {
-                y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: font, color: '#94a3b8', precision: 0 } },
-                x: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', size: 10, weight: '700' }, color: '#475569', maxRotation: 35 } }
-              }
-            }
-          });
+      function renderSrAside(view) {
+        var kt = document.getElementById('srKurangTitle');
+        if (kt) kt.innerText = view.mode === 'unit' ? 'Kekurangan per Unit' : 'Kekurangan per Regu';
+        var box = document.getElementById('srKurangList');
+        if (box) {
+          var items = view.columns.map(function(c) { return { name: c.name, k: c.total.kurang, rab: c.total.rab }; })
+            .filter(function(x) { return x.rab > 0; })
+            .sort(function(a, b) { return b.k - a.k; });
+          var max = Math.max.apply(null, items.map(function(x) { return x.k; }).concat([1]));
+          box.innerHTML = items.length ? items.map(function(x) {
+            var click = view.mode === 'unit' ? ' role="button" tabindex="0" onclick="window.AppModule.srDrillUnit(\'' + srJsArg(x.name) + '\')"' : '';
+            return '<div class="' + (view.mode === 'unit' ? 'cursor-pointer group' : '') + '"' + click + '>' +
+              '<div class="flex justify-between text-xs font-bold mb-1"><span class="text-slate-700 group-hover:text-pln-blue">' + escapeHTML(x.name) + '</span>' +
+              '<span class="font-mono ' + (x.k ? 'text-rose-700' : 'text-emerald-700') + '">' + (x.k ? '−' + srFmt(x.k) : '0') + '</span></div>' +
+              '<div class="h-2 bg-slate-100 rounded-full"><div class="h-2 rounded-full bg-rose-600" style="width:' + (x.k / max * 100).toFixed(0) + '%"></div></div>' +
+            '</div>';
+          }).join('') : '<p class="text-xs text-slate-400 text-center py-4">Tidak ada data.</p>';
         }
 
-        // Grafik 2: Top 10 kekurangan
-        var c2 = document.getElementById('srChartTop');
-        if (c2) {
-          if (srChartTop) srChartTop.destroy();
-          var top = view.rows.filter(function(r) { return r.kurang > 0; })
-            .sort(function(a, b) { return b.kurang - a.kurang; }).slice(0, 10);
-          srChartTop = new Chart(c2, {
-            type: 'bar',
-            plugins: dl,
-            data: {
-              labels: top.map(function(r) { return r.alat.length > 32 ? r.alat.substring(0, 30) + '…' : r.alat; }),
-              datasets: [{
-                label: 'Kekurangan (unit)',
-                data: top.map(function(r) { return r.kurang; }),
-                backgroundColor: top.map(function(r, i) { return i < 3 ? '#e11d48' : '#fb7185'; }),
-                borderRadius: 8, barPercentage: 0.7
-              }]
-            },
-            options: {
-              indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-              layout: { padding: { right: 30 } },
-              plugins: {
-                legend: { display: false },
-                tooltip: {
-                  backgroundColor: '#0b192c', padding: 10, cornerRadius: 10,
-                  callbacks: {
-                    title: function(items) { return top[items[0].dataIndex].alat; },
-                    label: function(c) {
-                      var r = top[c.dataIndex];
-                      return [' Kurang: ' + srFmt(r.kurang) + ' unit', ' RAB: ' + srFmt(r.rab) + ' | Realisasi: ' + srFmt(r.real)];
-                    }
-                  }
-                },
-                datalabels: { anchor: 'end', align: 'right', color: '#9f1239', font: { weight: '800', size: 11, family: 'Plus Jakarta Sans' } }
-              },
-              scales: {
-                x: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: font, color: '#94a3b8', precision: 0 } },
-                y: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', size: 10, weight: '700' }, color: '#334155' } }
-              }
-            }
-          });
-        }
-
-        // Grafik 3: Komposisi status
-        var c3 = document.getElementById('srChartStatus');
-        var counts = { KURANG: 0, SESUAI: 0, LEBIH: 0 };
-        view.rows.forEach(function(r) { counts[r.status]++; });
-        if (c3) {
-          if (srChartStatus) srChartStatus.destroy();
-          srChartStatus = new Chart(c3, {
-            type: 'doughnut',
-            data: {
-              labels: ['Kurang', 'Sesuai', 'Lebih'],
-              datasets: [{ data: [counts.KURANG, counts.SESUAI, counts.LEBIH], backgroundColor: ['#f43f5e', '#10b981', '#0ea5e9'], borderWidth: 3, borderColor: '#fff' }]
-            },
-            options: {
-              responsive: true, maintainAspectRatio: false, cutout: '68%',
-              onClick: function(evt, els) {
-                if (!els || !els.length) return;
-                var map = ['KURANG', 'SESUAI', 'LEBIH'];
-                document.getElementById('srFilterStatus').value = map[els[0].index];
-                renderSelisihRab();
-              },
-              plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0b192c', padding: 10, cornerRadius: 10 } }
-            }
-          });
-        }
-        var lg = document.getElementById('srStatusLegend');
-        if (lg) {
-          lg.innerHTML =
-            '<div class="p-2 rounded-xl bg-rose-50 border border-rose-100"><p class="text-lg font-black text-rose-600">' + counts.KURANG + '</p><p class="text-[10px] font-bold text-rose-500 uppercase">Kurang</p></div>' +
-            '<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-100"><p class="text-lg font-black text-emerald-600">' + counts.SESUAI + '</p><p class="text-[10px] font-bold text-emerald-600 uppercase">Sesuai</p></div>' +
-            '<div class="p-2 rounded-xl bg-sky-50 border border-sky-100"><p class="text-lg font-black text-sky-600">' + counts.LEBIH + '</p><p class="text-[10px] font-bold text-sky-600 uppercase">Lebih</p></div>';
+        var top = document.getElementById('srTopList');
+        if (top) {
+          var list = view.rows.filter(function(r) { return r.kurang > 0; })
+            .sort(function(a, b) { return b.kurang - a.kurang; }).slice(0, 8);
+          top.innerHTML = list.length ? list.map(function(r, i) {
+            return '<div class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-slate-50">' +
+              '<span class="w-6 h-6 rounded-lg bg-pln-navy text-pln-yellow font-mono text-[10px] font-bold flex items-center justify-center flex-shrink-0">' + String(i + 1).padStart(2, '0') + '</span>' +
+              '<span class="flex-1 text-xs font-semibold text-slate-700 leading-tight">' + escapeHTML(r.alat) + '</span>' +
+              '<span class="font-mono text-xs font-bold text-rose-700">−' + srFmt(r.kurang) + '</span></div>';
+          }).join('') : '<p class="text-xs text-emerald-700 font-semibold text-center py-4">Semua alat sudah memenuhi RAB.</p>';
         }
       }
 
@@ -5313,98 +5189,93 @@
         });
       }
 
+      function srShortName(name) {
+        return String(name)
+          .replace(/^YANDAL\s*/i, 'YDL ')
+          .replace(/^INSPEKSI\s*/i, 'INSP ')
+          .replace(/\s*KONST$/i, '')
+          .replace(/^EMBONG WUNGU$/i, 'EMB. WUNGU');
+      }
+
       function renderSelisihRabTable(view) {
         var thead = document.getElementById('srTableHead');
         var tbody = document.getElementById('srTableBody');
         var cols = view.columns;
-        var colLabel = view.mode === 'unit' ? 'Unit' : 'Regu';
 
         thead.innerHTML =
-          '<tr class="bg-slate-800 text-white font-bold uppercase tracking-wider text-[10px]">' +
-            '<th class="p-3 text-center w-10 sticky left-0 bg-slate-800">No</th>' +
-            '<th class="p-3 min-w-[190px] sticky left-10 bg-slate-800">Nama Alat</th>' +
+          '<tr class="text-[10px] font-extrabold uppercase text-slate-500">' +
+            '<th class="sticky left-0 z-20 bg-white text-left px-2 py-2 min-w-[170px]">Nama Alat</th>' +
             cols.map(function(c) {
-              var click = view.mode === 'unit' ? ' onclick="window.AppModule.srDrillUnit(\'' + escapeHTML(c.name).replace(/'/g, '&#039;') + '\')" style="cursor:pointer" title="Lihat rincian regu ' + escapeHTML(c.name) + '"' : '';
-              return '<th class="p-3 text-center whitespace-nowrap bg-pln-blue border-l border-white/10"' + click + '>' + escapeHTML(c.name) + '</th>';
+              var click = view.mode === 'unit'
+                ? ' onclick="window.AppModule.srDrillUnit(\'' + srJsArg(c.name) + '\')" class="px-1 py-2 text-center leading-tight cursor-pointer hover:text-pln-blue min-w-[64px]" title="Lihat rincian regu ' + escapeHTML(c.name) + '"'
+                : ' class="px-1 py-2 text-center leading-tight min-w-[64px]" title="' + escapeHTML(c.name) + '"';
+              return '<th' + click + '>' + escapeHTML(srShortName(c.name)) + '</th>';
             }).join('') +
-            '<th class="p-3 text-center bg-slate-700 border-l border-white/10">RAB</th>' +
-            '<th class="p-3 text-center bg-slate-700">Real</th>' +
-            '<th class="p-3 text-center bg-slate-700">Rusak</th>' +
-            '<th class="p-3 text-center bg-rose-600">Kurang</th>' +
-            '<th class="p-3 text-center bg-sky-600">Lebih</th>' +
-            '<th class="p-3 text-center bg-slate-700 min-w-[120px]">Pemenuhan</th>' +
-            '<th class="p-3 text-center bg-slate-700">Status</th>' +
+            '<th class="px-2 py-2 text-center text-slate-700 min-w-[48px]">RAB</th>' +
+            '<th class="px-2 py-2 text-center text-pln-blue min-w-[48px]">Real</th>' +
+            '<th class="px-2 py-2 text-center text-rose-700 min-w-[52px]">Kurang</th>' +
+            '<th class="px-2 py-2 text-center text-amber-700 min-w-[52px]">Lebih</th>' +
+            '<th class="px-2 py-2 text-center text-slate-700 min-w-[60px]">Penuh</th>' +
           '</tr>';
 
         var rows = srFilteredRows(view);
         if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="' + (cols.length + 9) + '" class="p-8 text-center text-slate-400 font-medium">Tidak ada alat yang cocok dengan filter.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="' + (cols.length + 6) + '" class="p-8 text-center text-slate-400 font-medium">Tidak ada alat yang cocok dengan filter.</td></tr>';
           return;
         }
 
-        var html = rows.map(function(r, idx) {
+        var cellBase = 'flex flex-col items-center justify-center min-h-[38px] rounded-lg font-mono font-bold text-[12px] leading-none';
+        var html = rows.map(function(r) {
           var cellsHtml = cols.map(function(c) {
             var cell = r.cells[c.key];
             if (!cell || (!cell.rab && !cell.real)) {
-              return '<td class="p-2 text-center text-slate-300 border-l border-slate-100">' + (cell && cell.rusak ? '<span class="text-amber-600 font-bold" title="Rusak ' + cell.rusak + '">⚠' + cell.rusak + '</span>' : '·') + '</td>';
+              var rusakOnly = cell && cell.rusak ? '<span class="text-amber-600 text-[10px]">⚠' + cell.rusak + '</span>' : '';
+              return '<td class="p-0"><div class="' + cellBase + ' bg-slate-100" title="' + escapeHTML(c.name) + ': tidak ada RAB">' + rusakOnly + '</div></td>';
             }
-            var cls = cell.kurang > 0 ? 'bg-rose-50 text-rose-700' : (cell.lebih > 0 ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700');
-            var tip = escapeHTML(c.name) + ' — RAB: ' + cell.rab + ', Realisasi: ' + cell.real + ', Rusak: ' + cell.rusak +
-              (cell.kurang ? ', Kurang: ' + cell.kurang : '') + (cell.lebih ? ', Lebih: ' + cell.lebih : '');
-            return '<td class="p-1.5 text-center border-l border-slate-100" title="' + tip + '">' +
-              '<span class="inline-flex items-center justify-center min-w-[3rem] px-2 py-1 rounded-lg font-extrabold text-[11px] ' + cls + '">' +
-              cell.real + '<span class="opacity-50 mx-0.5">/</span>' + cell.rab + '</span>' +
-              (cell.rusak ? '<div class="text-[9px] text-amber-600 font-bold mt-0.5">⚠ rusak ' + cell.rusak + '</div>' : '') +
-            '</td>';
+            var cls = cell.kurang > 0 ? 'bg-rose-600 text-white' : (cell.lebih > 0 ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800');
+            var tip = escapeHTML(c.name) + ' — Realisasi ' + cell.real + ', RAB ' + cell.rab + ', Rusak ' + cell.rusak +
+              (cell.kurang ? ', Kurang ' + cell.kurang : '') + (cell.lebih ? ', Lebih ' + cell.lebih : '');
+            return '<td class="p-0"><div class="' + cellBase + ' ' + cls + '" title="' + tip + '">' +
+              '<span>' + cell.real + '<span class="opacity-60">/</span>' + cell.rab + '</span>' +
+              (cell.rusak ? '<span class="text-[9px] mt-0.5 ' + (cell.kurang ? 'text-amber-200' : 'text-amber-700') + '">⚠' + cell.rusak + '</span>' : '') +
+            '</div></td>';
           }).join('');
 
-          var pColor = r.persen >= 90 ? 'bg-emerald-500' : r.persen >= 70 ? 'bg-cyan-500' : r.persen >= 50 ? 'bg-amber-400' : 'bg-rose-500';
-          var statusBadge = r.status === 'KURANG'
-            ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>KURANG</span>'
-            : r.status === 'LEBIH'
-            ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>LEBIH</span>'
-            : '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>SESUAI</span>';
-
-          return '<tr class="hover:bg-slate-50/80 transition group">' +
-            '<td class="p-3 text-center text-slate-400 font-bold sticky left-0 bg-white group-hover:bg-slate-50">' + (idx + 1) + '</td>' +
-            '<td class="p-3 font-bold text-slate-800 sticky left-10 bg-white group-hover:bg-slate-50 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">' + escapeHTML(r.alat) + '</td>' +
+          var pColor = r.persen >= 90 ? 'text-emerald-700' : r.persen >= 70 ? 'text-cyan-700' : r.persen >= 50 ? 'text-amber-700' : 'text-rose-700';
+          return '<tr class="group">' +
+            '<td class="sticky left-0 z-[5] bg-white group-hover:bg-slate-50 px-2 py-1.5 font-bold text-slate-800 leading-snug">' + escapeHTML(r.alat) + '</td>' +
             cellsHtml +
-            '<td class="p-3 text-center font-bold text-slate-700 border-l border-slate-200">' + srFmt(r.rab) + '</td>' +
-            '<td class="p-3 text-center font-bold text-pln-blue">' + srFmt(r.real) + '</td>' +
-            '<td class="p-3 text-center font-bold ' + (r.rusak ? 'text-amber-600' : 'text-slate-300') + '">' + (r.rusak ? srFmt(r.rusak) : '-') + '</td>' +
-            '<td class="p-3 text-center font-black ' + (r.kurang ? 'text-rose-600' : 'text-slate-300') + '">' + (r.kurang ? '-' + srFmt(r.kurang) : '-') + '</td>' +
-            '<td class="p-3 text-center font-black ' + (r.lebih ? 'text-sky-600' : 'text-slate-300') + '">' + (r.lebih ? '+' + srFmt(r.lebih) : '-') + '</td>' +
-            '<td class="p-3"><div class="flex items-center gap-2"><div class="flex-1 bg-slate-100 rounded-full h-1.5 min-w-[50px]"><div class="' + pColor + ' h-1.5 rounded-full" style="width:' + Math.min(100, r.persen) + '%"></div></div>' +
-              '<span class="text-[10px] font-black text-slate-700 w-10 text-right">' + String(r.persen).replace('.', ',') + '%</span></div></td>' +
-            '<td class="p-3 text-center">' + statusBadge + '</td>' +
+            '<td class="px-2 text-center font-mono font-bold text-slate-700">' + srFmt(r.rab) + '</td>' +
+            '<td class="px-2 text-center font-mono font-bold text-pln-blue">' + srFmt(r.real) + '</td>' +
+            '<td class="px-2 text-center font-mono font-black ' + (r.kurang ? 'text-rose-700' : 'text-slate-300') + '">' + (r.kurang ? '−' + srFmt(r.kurang) : '·') + '</td>' +
+            '<td class="px-2 text-center font-mono font-black ' + (r.lebih ? 'text-amber-700' : 'text-slate-300') + '">' + (r.lebih ? '+' + srFmt(r.lebih) : '·') + '</td>' +
+            '<td class="px-2 text-center font-mono font-black ' + pColor + '">' + String(r.persen).replace('.', ',') + '%</td>' +
           '</tr>';
         }).join('');
 
         // Baris total
-        var ft = { rab: 0, real: 0, rusak: 0, kurang: 0, lebih: 0 }, colSum = {};
+        var ft = { rab: 0, real: 0, kurang: 0, lebih: 0 }, colSum = {};
         rows.forEach(function(r) {
-          ['rab', 'real', 'rusak', 'kurang', 'lebih'].forEach(function(k) { ft[k] += r[k]; });
+          ['rab', 'real', 'kurang', 'lebih'].forEach(function(k) { ft[k] += r[k]; });
           cols.forEach(function(c) {
             var cell = r.cells[c.key]; if (!cell) return;
-            if (!colSum[c.key]) colSum[c.key] = { rab: 0, real: 0 };
-            colSum[c.key].rab += cell.rab; colSum[c.key].real += cell.real;
+            if (!colSum[c.key]) colSum[c.key] = { rab: 0, real: 0, kurang: 0 };
+            colSum[c.key].rab += cell.rab; colSum[c.key].real += cell.real; colSum[c.key].kurang += cell.kurang;
           });
         });
         var fp = ft.rab > 0 ? ((ft.rab - ft.kurang) / ft.rab) * 100 : 0;
-        html += '<tr class="bg-slate-100 font-black text-slate-800 border-t-2 border-slate-300">' +
-          '<td class="p-3 sticky left-0 bg-slate-100"></td>' +
-          '<td class="p-3 sticky left-10 bg-slate-100 uppercase text-[11px] tracking-wider">Total (' + rows.length + ' alat)</td>' +
+        html += '<tr class="font-black text-slate-800">' +
+          '<td class="sticky left-0 z-[5] bg-slate-100 rounded-l-lg px-2 py-2.5 uppercase text-[11px] tracking-wide">Total · ' + rows.length + ' alat</td>' +
           cols.map(function(c) {
             var s = colSum[c.key];
-            return '<td class="p-2 text-center text-[11px] border-l border-slate-200">' + (s ? s.real + '<span class="opacity-50 mx-0.5">/</span>' + s.rab : '-') + '</td>';
+            return '<td class="bg-slate-100 text-center font-mono text-[11px] py-2.5">' + (s ? s.real + '<span class="opacity-50">/</span>' + s.rab +
+              (s.kurang ? '<div class="text-[10px] text-rose-700">−' + s.kurang + '</div>' : '') : '·') + '</td>';
           }).join('') +
-          '<td class="p-3 text-center border-l border-slate-300">' + srFmt(ft.rab) + '</td>' +
-          '<td class="p-3 text-center text-pln-blue">' + srFmt(ft.real) + '</td>' +
-          '<td class="p-3 text-center text-amber-600">' + srFmt(ft.rusak) + '</td>' +
-          '<td class="p-3 text-center text-rose-600">-' + srFmt(ft.kurang) + '</td>' +
-          '<td class="p-3 text-center text-sky-600">+' + srFmt(ft.lebih) + '</td>' +
-          '<td class="p-3 text-center">' + fp.toFixed(1).replace('.', ',') + '%</td>' +
-          '<td class="p-3"></td></tr>';
+          '<td class="bg-slate-100 text-center font-mono">' + srFmt(ft.rab) + '</td>' +
+          '<td class="bg-slate-100 text-center font-mono text-pln-blue">' + srFmt(ft.real) + '</td>' +
+          '<td class="bg-slate-100 text-center font-mono text-rose-700">−' + srFmt(ft.kurang) + '</td>' +
+          '<td class="bg-slate-100 text-center font-mono text-amber-700">+' + srFmt(ft.lebih) + '</td>' +
+          '<td class="bg-slate-100 rounded-r-lg text-center font-mono">' + srPct(fp) + '</td></tr>';
 
         tbody.innerHTML = html;
       }
