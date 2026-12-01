@@ -154,6 +154,11 @@
       background: linear-gradient(90deg, #00A2E8, #FFC800); animation: saBar 1.2s ease-in-out infinite; }
     @keyframes saBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
     @media print { #appSplash { display: none !important; } }
+
+    /* Matriks Selisih RAB: mode layar penuh */
+    #srMatrixCard.sr-fullscreen { position: fixed !important; inset: 0; z-index: 60; border-radius: 0 !important; border: 0 !important; display: flex; flex-direction: column; }
+    #srMatrixCard.sr-fullscreen .sr-scroll { max-height: none !important; flex: 1 1 auto; }
+    #srMatrixCard.sr-fullscreen #srTableHead th { font-size: 11px; }
     
     /* ========================================================= */
     /*          PERBAIKAN KHUSUS CETAK PRINT / PDF A4           */
@@ -825,10 +830,19 @@
 
               <div id="srErrorBox" class="d-none p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold"></div>
 
-              <div class="flex flex-col xl:flex-row gap-4 items-stretch xl:items-start">
+              <div class="space-y-4">
                 <!-- Heatmap -->
-                <div class="flex-1 min-w-0 bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
-                  <div class="overflow-auto max-h-[72vh]">
+                <div id="srMatrixCard" class="min-w-0 bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
+                  <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100">
+                    <div class="min-w-0">
+                      <p class="text-sm font-extrabold text-slate-900 truncate" id="srMatrixTitle">Matriks Selisih</p>
+                      <p class="text-[11px] text-slate-500 truncate" id="srMatrixSub">Realisasi / RAB per sel</p>
+                    </div>
+                    <button type="button" id="srFullBtn" onclick="window.AppModule.toggleSrFullscreen()" class="h-10 px-4 bg-pln-navy hover:bg-pln-darkblue text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 flex-shrink-0 active:scale-95" aria-pressed="false">
+                      <i class="fa-solid fa-expand" id="srFullIcon"></i> <span id="srFullText">Layar Penuh</span>
+                    </button>
+                  </div>
+                  <div class="sr-scroll overflow-auto max-h-[75vh]">
                     <table class="w-full border-separate text-xs" style="border-spacing: 4px;">
                       <thead id="srTableHead" class="sticky top-0 z-10 bg-white"></thead>
                       <tbody id="srTableBody">
@@ -846,7 +860,7 @@
                 </div>
 
                 <!-- Panel kanan -->
-                <aside class="w-full xl:w-72 flex-shrink-0 space-y-4">
+                <aside class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                   <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5">
                     <h3 class="text-sm font-extrabold text-slate-900 mb-3" id="srKurangTitle">Kekurangan per Unit</h3>
                     <div id="srKurangList" class="space-y-3"></div>
@@ -2850,6 +2864,7 @@
         document.getElementById('currentPageTitle').innerText = titles[pageId] || 'SIM-ALKER PLN';
 
         if (pageId === 'selisihRab') ensureSelisihRabLoaded();
+        else if (srIsFull) toggleSrFullscreen(false);
       }
 
       function renderDashTable() {
@@ -5139,6 +5154,14 @@
 
         var title = document.getElementById('srTitle');
         if (title) title.innerText = 'Matriks Selisih · ' + (view.unit || 'Semua Unit') + (view.regu ? ' · ' + view.regu : '');
+        var mt = document.getElementById('srMatrixTitle');
+        if (mt) mt.innerText = 'Matriks Selisih · ' + (view.unit || 'Semua Unit') + (view.regu ? ' · ' + view.regu : '');
+        var ms = document.getElementById('srMatrixSub');
+        if (ms) {
+          var tt = view.total, pp = tt.rab > 0 ? ((tt.rab - tt.kurang) / tt.rab) * 100 : 0;
+          ms.innerText = 'Realisasi / RAB per sel · ' + (view.mode === 'unit' ? 'kolom = unit (klik untuk rincian regu)' : 'kolom = regu') +
+            ' · Kurang ' + srFmt(tt.kurang) + ' · Pemenuhan ' + srPct(pp);
+        }
 
         renderSrRail(view);
         renderSrChips(view);
@@ -5280,6 +5303,24 @@
         tbody.innerHTML = html;
       }
 
+      var srIsFull = false;
+      function srEscHandler(e) { if (e.key === 'Escape' && srIsFull) toggleSrFullscreen(false); }
+
+      function toggleSrFullscreen(force) {
+        var card = document.getElementById('srMatrixCard');
+        if (!card) return;
+        srIsFull = typeof force === 'boolean' ? force : !srIsFull;
+        card.classList.toggle('sr-fullscreen', srIsFull);
+        var btn = document.getElementById('srFullBtn');
+        if (btn) btn.setAttribute('aria-pressed', srIsFull ? 'true' : 'false');
+        var icon = document.getElementById('srFullIcon');
+        if (icon) icon.className = srIsFull ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+        var txt = document.getElementById('srFullText');
+        if (txt) txt.innerText = srIsFull ? 'Keluar (Esc)' : 'Layar Penuh';
+        if (srIsFull) document.addEventListener('keydown', srEscHandler);
+        else document.removeEventListener('keydown', srEscHandler);
+      }
+
       function exportSelisihRabCSV() {
         if (!selisihRabData || !srLastView) {
           Swal.fire('Perhatian', 'Data RAB ALKER belum dimuat.', 'warning');
@@ -5360,7 +5401,8 @@
         onSelisihRabUnitChange: onSelisihRabUnitChange,
         resetSelisihRabFilters: resetSelisihRabFilters,
         exportSelisihRabCSV: exportSelisihRabCSV,
-        srDrillUnit: srDrillUnit
+        srDrillUnit: srDrillUnit,
+        toggleSrFullscreen: toggleSrFullscreen
       };
 
       document.addEventListener('DOMContentLoaded', function() {
