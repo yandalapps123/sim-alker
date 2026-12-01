@@ -5,7 +5,7 @@
 // - Panggilan API (Apps Script & Supabase): TIDAK di-cache (selalu ke jaringan)
 // Naikkan CACHE_VERSION setiap kali Anda mengubah file di repo.
 // ============================================================================
-var CACHE_VERSION = 'v1.0.0';
+var CACHE_VERSION = 'v1.2.0';
 var SHELL_CACHE = 'sim-alker-shell-' + CACHE_VERSION;
 var CDN_CACHE = 'sim-alker-cdn-' + CACHE_VERSION;
 
@@ -17,7 +17,8 @@ var SHELL_FILES = [
   './pwa.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/logo.png'
 ];
 
 var CDN_HOSTS = [
