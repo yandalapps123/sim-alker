@@ -954,46 +954,28 @@ function logAction(username, action, details) {
 }
 
 function getDropdownMasterData() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  const userSheet = ss.getSheetByName('Users') || ss.getSheetByName('User');
-  let pegawaiList = [];
-  
-  if (userSheet) {
-    const userData = getFastSheetValues(userSheet);
-    for (let i = 1; i < userData.length; i++) {
-      var nama = userData[i][2] ? String(userData[i][2]).trim() : '';
-      if (nama && pegawaiList.indexOf(nama) === -1) {
-        pegawaiList.push(nama);
-      }
-    }
-  }
-
-  // Tambahan daftar nama petugas operasional
-  var daftarTambahan = [
-    "Geris", 
-    "Muhammad Taufik", 
-    "Hendrick Christ", 
-    "Purwanto", 
-    "Puguh Herlambang", 
-    "Ismail Ibrahim", 
-    "Agung.P", 
-    "Dwi Widiyasmoro", 
-    "Ribut Sumanto", 
+  // DAFTAR NAMA PEMBERI & PENERIMA (FIX)
+  // Ubah / tambah / hapus nama langsung di daftar ini, lalu Deploy > New version.
+  var daftarPegawai = [
+    "Geris",
+    "Muhammad Taufik",
+    "Hendrick Christ",
+    "Purwanto",
+    "Puguh Herlambang",
+    "Ismail Ibrahim",
+    "Agung.P",
+    "Dwi Widiyasmoro",
+    "Ribut Sumanto",
     "Hekso Putro.B.S"
   ];
-  
-  daftarTambahan.forEach(function(nama) {
-    if (pegawaiList.indexOf(nama) === -1) {
-      pegawaiList.push(nama);
-    }
-  });
 
-  const managerList = [
+  // DAFTAR MANAGER (kolom Mengetahui)
+  var managerList = [
     "Andi Tara Sapira Diandra"
   ];
 
   return {
-    pegawai: pegawaiList.length > 0 ? pegawaiList : ["Admin ULP", "Staff ULP", "Petugas Yantek"],
+    pegawai: daftarPegawai,
     manager: managerList
   };
 }
@@ -1981,7 +1963,7 @@ var SELISIH_RAB_CONFIG = {
   SPREADSHEET_ID: '1AspobBJ_TBWxpKKQTPHE04d1kbEpR9grgMkpr2njNHo',
   SHEETS: ['HAR AREA', 'INDRAPURA', 'PLOSO', 'TANDES', 'PERAK', 'KENJERAN', 'EMBONG WUNGU'],
   CACHE_KEY: 'SIM_ALKER_SELISIH_RAB_V1',
-  CACHE_SECONDS: 600, // 10 menit
+  CACHE_SECONDS: 60, // 1 menit (tombol Refresh Data selalu ambil langsung dari sheet)
   MAX_HEADER_SCAN_ROWS: 15,
   MAX_COLS: 150
 };
