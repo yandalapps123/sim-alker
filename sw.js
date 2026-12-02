@@ -5,7 +5,7 @@
 // - Panggilan API (Apps Script & Supabase): TIDAK di-cache (selalu ke jaringan)
 // Naikkan CACHE_VERSION setiap kali Anda mengubah file di repo.
 // ============================================================================
-var CACHE_VERSION = 'v1.5.0';
+var CACHE_VERSION = 'v1.5.1';
 var SHELL_CACHE = 'sim-alker-shell-' + CACHE_VERSION;
 var CDN_CACHE = 'sim-alker-cdn-' + CACHE_VERSION;
 
