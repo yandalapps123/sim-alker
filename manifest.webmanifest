@@ -2,7 +2,7 @@
   "name": "SIM-ALKER PLN ES SBU",
   "short_name": "SIM-ALKER",
   "description": "Sistem Pengelolaan Alat Kerja, Kendaraan & K3 - PLN UP3 Surabaya Utara",
-  "id": "./",
+  "id": "/sim-alker/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
