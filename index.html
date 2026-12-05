@@ -4083,7 +4083,10 @@
           }
 
           html +=
-            '<div class="relative bg-slate-50/70 border border-slate-200/80 rounded-3xl overflow-hidden p-4 pt-5 flex flex-col items-center text-center hover:shadow-card-hover hover:-translate-y-0.5 transition">' +
+            '<div role="button" tabindex="0" aria-label="Lihat personel ' + escapeHTML(u.name) + '" title="Klik untuk melihat daftar personel"' +
+              ' onclick="window.AppModule.openSafelyPersonel(\'' + u.key + '\', \'' + escapeHTML(u.name) + '\')"' +
+              ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"' +
+              ' class="relative bg-slate-50/70 border border-slate-200/80 rounded-3xl overflow-hidden p-4 pt-5 flex flex-col items-center text-center cursor-pointer hover:border-pln-blue hover:shadow-card-hover hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-pln-cyan transition">' +
               '<div class="absolute top-0 left-0 right-0 h-1.5" style="background:' + topColor + '"></div>' +
               '<div class="w-full flex items-center justify-between gap-2 min-h-[24px]">' + rankBadge + statusPill + '</div>' +
               '<p class="text-[13px] font-extrabold text-slate-800 uppercase mt-3 mb-2 leading-tight">' + escapeHTML(u.name) + '</p>' +
@@ -4091,6 +4094,7 @@
               '<div class="mt-1 leading-none"><span class="text-[26px] font-black text-slate-900 tracking-tight">' + fmt2(val) + '</span><span class="text-sm font-bold text-slate-500 ml-1">%</span></div>' +
               '<div class="mt-2">' + targetPill + '</div>' +
               personelRow +
+              '<span class="mt-3 inline-flex items-center gap-1 text-[12px] font-bold text-pln-blue">Lihat personel <i class="fa-solid fa-arrow-right text-[11px]"></i></span>' +
             '</div>';
         });
         container.innerHTML = html;
@@ -5520,7 +5524,105 @@
         document.body.removeChild(link);
       }
 
+      // ===== Drill-down personel Kepatuhan K3 per ULP =====
+      var safelyPersonelCache = {};
+
+      function openSafelyPersonel(ulpKey, ulpName) {
+        var token = Auth.getToken();
+        if (!token) return;
+        var fmt = function(n) { return Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); };
+
+        function render(res) {
+          var all = res.data || [];
+          var belum = all.filter(function(p) { return p.score < 99.95; });
+          var rows = function(list) {
+            if (!list.length) return '<tr><td colspan="4" class="p-6 text-center text-slate-500 font-semibold">Tidak ada personel pada filter ini.</td></tr>';
+            return list.map(function(p, i) {
+              var c = p.score >= 80 ? '#10b981' : p.score >= 50 ? '#f59e0b' : '#e11d48';
+              return '<tr class="border-b border-slate-100" data-nama="' + escapeHTML((p.nama + ' ' + p.nip + ' ' + p.jabatan).toLowerCase()) + '">' +
+                '<td class="py-2.5 px-2 text-slate-500 font-bold text-xs text-center">' + (i + 1) + '</td>' +
+                '<td class="py-2.5 px-2 text-left"><p class="font-bold text-slate-900 text-[13px] leading-tight">' + escapeHTML(p.nama) + '</p>' +
+                  '<p class="text-[12px] text-slate-500 mt-0.5">' + escapeHTML(p.nip) + (p.jabatan && p.jabatan !== '-' ? ' · ' + escapeHTML(p.jabatan) : '') + '</p></td>' +
+                '<td class="py-2.5 px-2 w-[38%]"><div class="h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full" style="width:' + Math.min(100, p.score) + '%;background:' + c + '"></div></div></td>' +
+                '<td class="py-2.5 px-2 text-right font-black text-[13px] whitespace-nowrap" style="color:' + c + '">' + fmt(p.score) + '%</td>' +
+              '</tr>';
+            }).join('');
+          };
+
+          var pctFull = res.total ? Math.round(res.full / res.total * 100) : 0;
+          Swal.fire({
+            title: escapeHTML(ulpName),
+            width: 760,
+            showCloseButton: true,
+            confirmButtonText: 'Tutup',
+            confirmButtonColor: '#005082',
+            html:
+              '<div class="text-left">' +
+                '<div class="grid grid-cols-3 gap-2 mb-4">' +
+                  '<div class="p-3 rounded-2xl bg-slate-100"><p class="text-[12px] text-slate-600 font-semibold">Total personel</p><p class="text-xl font-black text-slate-900">' + res.total + '</p></div>' +
+                  '<div class="p-3 rounded-2xl bg-emerald-50"><p class="text-[12px] text-emerald-800 font-semibold">Sudah 100%</p><p class="text-xl font-black text-emerald-700">' + res.full + ' <span class="text-sm font-bold">(' + pctFull + '%)</span></p></div>' +
+                  '<div class="p-3 rounded-2xl bg-rose-50"><p class="text-[12px] text-rose-800 font-semibold">Belum 100%</p><p class="text-xl font-black text-rose-700">' + belum.length + '</p></div>' +
+                '</div>' +
+                '<div class="flex flex-col sm:flex-row gap-2 mb-3">' +
+                  '<div class="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="Filter personel">' +
+                    '<button type="button" id="spfBelum" class="px-3 min-h-[36px] rounded-lg text-[12px] font-bold bg-white text-slate-900 shadow-sm">Belum 100% (' + belum.length + ')</button>' +
+                    '<button type="button" id="spfSemua" class="px-3 min-h-[36px] rounded-lg text-[12px] font-bold text-slate-600">Semua (' + all.length + ')</button>' +
+                  '</div>' +
+                  '<label for="spfCari" class="sr-only">Cari personel</label>' +
+                  '<input id="spfCari" type="search" placeholder="Cari nama / NIP / jabatan..." class="flex-1 min-h-[40px] px-3 rounded-xl border border-slate-200 text-[13px] focus:outline-none focus:ring-2 focus:ring-pln-cyan">' +
+                '</div>' +
+                '<p class="text-[12px] text-slate-500 mb-2">Diurutkan dari nilai terendah — prioritas pembinaan di bagian atas.</p>' +
+                '<div class="max-h-[50vh] overflow-y-auto border border-slate-200 rounded-2xl">' +
+                  '<table class="w-full"><tbody id="spfBody">' + rows(belum) + '</tbody></table>' +
+                '</div>' +
+              '</div>',
+            didOpen: function() {
+              var mode = 'belum';
+              var body = document.getElementById('spfBody');
+              var cari = document.getElementById('spfCari');
+              var bB = document.getElementById('spfBelum'), bS = document.getElementById('spfSemua');
+              var on = 'px-3 min-h-[36px] rounded-lg text-[12px] font-bold bg-white text-slate-900 shadow-sm';
+              var off = 'px-3 min-h-[36px] rounded-lg text-[12px] font-bold text-slate-600';
+              function apply() {
+                var q = (cari.value || '').toLowerCase().trim();
+                var base = mode === 'belum' ? belum : all;
+                body.innerHTML = rows(base.filter(function(p) {
+                  return !q || (p.nama + ' ' + p.nip + ' ' + p.jabatan).toLowerCase().indexOf(q) > -1;
+                }));
+                bB.className = mode === 'belum' ? on : off;
+                bS.className = mode === 'semua' ? on : off;
+                bB.setAttribute('aria-pressed', mode === 'belum'); bS.setAttribute('aria-pressed', mode === 'semua');
+              }
+              bB.onclick = function() { mode = 'belum'; apply(); };
+              bS.onclick = function() { mode = 'semua'; apply(); };
+              cari.oninput = apply;
+            }
+          });
+        }
+
+        if (safelyPersonelCache[ulpKey]) { render(safelyPersonelCache[ulpKey]); return; }
+
+        Swal.fire({ title: 'Memuat personel...', text: ulpName, allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+        gasRun('getSafelyPersonelByUlp', token, ulpKey)
+          .then(function(res) {
+            if (handleSessionExpired(res)) return;
+            if (res && res.success) {
+              safelyPersonelCache[ulpKey] = res;
+              render(res);
+            } else {
+              Swal.fire('Gagal', (res && res.message) || 'Data personel tidak tersedia.', 'error');
+            }
+          })
+          .catch(function(err) {
+            var m = String(err && err.message || err || '');
+            Swal.fire('Gagal Memuat', m.indexOf('tidak diizinkan') > -1 || m.indexOf('getSafelyPersonelByUlp') > -1
+              ? 'Fitur ini membutuhkan Code.gs terbaru. Ganti Code.gs lalu Deploy &gt; New version.'
+              : (m || 'Periksa koneksi internet.'), 'error');
+          });
+      }
+
       window.AppModule = {
+        openSafelyPersonel: openSafelyPersonel,
         handleLogin: handleLogin,
         logout: logout,
         toggleMobileSidebar: toggleMobileSidebar,
