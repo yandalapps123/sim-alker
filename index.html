@@ -756,19 +756,20 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
-            <div class="overflow-auto max-h-[72vh]">
+          <!-- Tampilan kartu (HP) -->
+          <div id="txCardList" class="md:hidden space-y-3"></div>
+
+          <div class="md:bg-white md:rounded-3xl md:border md:border-slate-200/80 md:shadow-card overflow-hidden">
+            <div class="hidden md:block overflow-auto max-h-[72vh]">
               <table class="w-full text-left border-collapse text-xs">
                 <thead class="sticky top-0 z-10">
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px] shadow-[0_1px_0_0_#e2e8f0]">
-                    <th class="p-3.5">ID Transaksi</th>
-                    <th class="p-3.5">Tanggal</th>
-                    <th class="p-3.5">Pemberi</th>
-                    <th class="p-3.5">Penerima</th>
+                    <th class="p-3.5 w-[150px]">Transaksi</th>
+                    <th class="p-3.5">Pemberi <i class="fa-solid fa-arrow-right text-[9px] mx-0.5" aria-hidden="true"></i> Penerima</th>
                     <th class="p-3.5">ULP</th>
                     <th class="p-3.5">Rincian ALKER</th>
-                    <th class="p-3.5 text-center">Status</th>
-                    <th class="p-3.5 text-center">Aksi</th>
+                    <th class="p-3.5 text-center w-[130px]">Status</th>
+                    <th class="p-3.5 text-center w-[140px]">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="txMainTableBody" class="divide-y divide-slate-100 bg-white">
@@ -776,7 +777,7 @@
                 </tbody>
               </table>
             </div>
-            <div id="txLoadMoreWrap" class="hidden p-4 border-t border-slate-100 flex justify-center">
+            <div id="txLoadMoreWrap" class="hidden p-4 md:border-t border-slate-100 flex justify-center">
               <button type="button" onclick="window.AppModule.txLoadMore()" class="min-h-[40px] px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-2">
                 <i class="fa-solid fa-chevron-down text-[11px]"></i><span id="txLoadMoreText">Muat lebih banyak</span>
               </button>
@@ -3099,13 +3100,13 @@
 
       function renderTxTable(keepPage) {
         var tbody = document.getElementById('txMainTableBody');
+        var cardList = document.getElementById('txCardList');
         var search = (document.getElementById('txSearchInput').value || '').toLowerCase();
         var status = document.getElementById('txFilterStatus').value;
         var start = document.getElementById('txFilterStartDate').value;
         var end = document.getElementById('txFilterEndDate').value;
 
         if (keepPage !== true) txShowCount = TX_PAGE_SIZE;
-        // Tanggal diisi manual -> lepas sorotan chip periode (kecuali cocok dengan chip yang aktif)
         if (keepPage !== true && document.activeElement && (document.activeElement.id === 'txFilterStartDate' || document.activeElement.id === 'txFilterEndDate')) {
           markTxQuick(!start && !end ? 'all' : null);
         }
@@ -3118,7 +3119,6 @@
           var matchStatus = !status || t.status === status;
           var matchStart = !start || t.tanggal >= start;
           var matchEnd = !end || t.tanggal <= end;
-
           return matchSearch && matchStatus && matchStart && matchEnd;
         });
 
@@ -3126,7 +3126,9 @@
         var moreWrap = document.getElementById('txLoadMoreWrap');
 
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" class="p-10 text-center"><p class="text-slate-600 font-bold text-sm">Data transaksi tidak ditemukan.</p><p class="text-slate-500 text-xs mt-1">Ubah kata kunci atau periode, atau klik Reset.</p></td></tr>';
+          var emptyHtml = '<p class="text-slate-700 font-bold text-sm">Data transaksi tidak ditemukan.</p><p class="text-slate-500 text-xs mt-1">Ubah kata kunci atau periode, atau klik Reset.</p>';
+          tbody.innerHTML = '<tr><td colspan="6" class="p-10 text-center">' + emptyHtml + '</td></tr>';
+          if (cardList) cardList.innerHTML = '<div class="bg-white rounded-3xl border border-slate-200/80 p-8 text-center">' + emptyHtml + '</div>';
           if (info) info.innerText = '0 dari ' + transactionList.length + ' transaksi';
           if (moreWrap) moreWrap.classList.add('hidden');
           return;
@@ -3151,7 +3153,15 @@
         var isAdmin = currentUser && currentUser.role === 'Admin';
         var months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         var MAX_CHIPS = 2;
-        var rowsHtml = [];
+        var rowsHtml = [], cardsHtml = [];
+
+        var person = function(name, tone) {
+          var cls = tone === 'from' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900';
+          return '<span class="flex items-center gap-2 min-w-0">' +
+                   '<span class="w-7 h-7 rounded-full ' + cls + ' font-black text-[11px] flex items-center justify-center flex-shrink-0" aria-hidden="true">' + getInitials(name) + '</span>' +
+                   '<span class="font-bold text-slate-800 truncate">' + escapeHTML(name) + '</span>' +
+                 '</span>';
+        };
 
         shown.forEach(function(t) {
           var formattedDate = t.tanggal;
@@ -3170,27 +3180,26 @@
           var safeId = escapeHTML(t.id);
 
           var itemsHtml = visibleItems.map(function(i) {
-            return '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[12px] leading-tight border border-slate-200">' +
-                     '<span class="text-pln-blue font-extrabold">' + i.qty + '×</span> ' + escapeHTML(i.alkerNama) +
+            return '<span class="inline-flex items-start gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[12px] leading-snug border border-slate-200 max-w-[260px]">' +
+                     '<span class="text-pln-blue font-extrabold whitespace-nowrap">' + i.qty + '×</span><span>' + escapeHTML(i.alkerNama) + '</span>' +
                    '</span>';
           }).join('');
-
           if (items.length > MAX_CHIPS) {
             itemsHtml += '<button type="button" onclick="window.AppModule.toggleTxItems(\'' + safeId + '\')" aria-expanded="' + expanded + '"' +
               ' class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[12px] font-bold text-pln-blue hover:bg-blue-50 transition">' +
-              (expanded ? '<i class="fa-solid fa-chevron-up text-[10px]"></i> Ringkas' : '+' + (items.length - MAX_CHIPS) + ' alat lainnya') +
+              (expanded ? '<i class="fa-solid fa-chevron-up text-[10px]" aria-hidden="true"></i> Ringkas' : '+' + (items.length - MAX_CHIPS) + ' alat lainnya') +
               '</button>';
           }
-          if (!itemsHtml && t.itemsSummary) {
-            itemsHtml = '<span class="text-slate-700 text-[12px]">' + escapeHTML(t.itemsSummary) + '</span>';
-          }
-          var itemsMeta = items.length ? '<p class="text-[11px] text-slate-500 font-semibold mt-1">' + items.length + ' jenis · ' + totalUnit + ' unit</p>' : '';
+          if (!itemsHtml && t.itemsSummary) itemsHtml = '<span class="text-slate-700 text-[12px]">' + escapeHTML(t.itemsSummary) + '</span>';
+          // Ringkasan hanya bila lebih dari 1 jenis alat
+          var itemsMeta = items.length > 1 ? '<p class="text-[11px] text-slate-500 font-semibold mt-1.5">' + items.length + ' jenis · ' + totalUnit + ' unit</p>' : '';
 
+          // Warna status: Keluar = biru, Masuk = hijau, Retur = ungu
           var badgeHtml = t.status === 'Barang Keluar'
-            ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200/80 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>Barang Keluar</span>'
+            ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap"><i class="fa-solid fa-arrow-up-right-from-square text-[9px] mr-1.5" aria-hidden="true"></i>Barang Keluar</span>'
             : t.status === 'Barang Masuk'
-            ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200/80 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Barang Masuk</span>'
-            : '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-blue-50 text-blue-800 border border-blue-200/80 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-1.5"></span>Retur</span>';
+            ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap"><i class="fa-solid fa-arrow-down text-[9px] mr-1.5" aria-hidden="true"></i>Barang Masuk</span>'
+            : '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-violet-50 text-violet-800 border border-violet-200 whitespace-nowrap"><i class="fa-solid fa-rotate-left text-[9px] mr-1.5" aria-hidden="true"></i>Retur</span>';
 
           var actions =
             '<div class="inline-flex items-center gap-0.5 bg-white border border-slate-200 rounded-xl p-0.5">' +
@@ -3202,26 +3211,42 @@
                 : '') +
             '</div>';
 
+          var idChip = '<span class="inline-block font-extrabold text-pln-blue bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-200/60 tracking-wide whitespace-nowrap">' + safeId + '</span>';
+          var ulpChip = '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 text-slate-700 font-semibold text-[12px] border border-slate-200 whitespace-nowrap">' +
+                          '<i class="fa-solid fa-location-dot text-slate-500 text-[11px]" aria-hidden="true"></i> ' + escapeHTML(t.ulp) + '</span>';
+          var flow = '<div class="flex flex-col gap-1">' + person(t.pemberi, 'from') +
+                       '<span class="pl-2.5 text-slate-400 text-[11px] leading-none" aria-label="kepada"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span>' +
+                       person(t.penerima, 'to') + '</div>';
+
+          // ---- Baris tabel (tablet/desktop)
           rowsHtml.push(
-            '<tr class="hover:bg-slate-50/80 transition group border-b border-slate-100 align-top">' +
-              '<td class="p-3.5 whitespace-nowrap"><span class="inline-block font-extrabold text-pln-blue bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-200/60 tracking-wider">' + safeId + '</span></td>' +
-              '<td class="p-3.5 whitespace-nowrap text-slate-700 font-semibold pt-[18px]">' + formattedDate + '</td>' +
-              '<td class="p-3.5 whitespace-nowrap"><div class="flex items-center gap-2 pt-0.5">' +
-                '<span class="w-7 h-7 rounded-full bg-blue-100 text-blue-800 font-black text-[11px] flex items-center justify-center" aria-hidden="true">' + getInitials(t.pemberi) + '</span>' +
-                '<span class="font-bold text-slate-800">' + escapeHTML(t.pemberi) + '</span></div></td>' +
-              '<td class="p-3.5 whitespace-nowrap"><div class="flex items-center gap-2 pt-0.5">' +
-                '<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-900 font-black text-[11px] flex items-center justify-center" aria-hidden="true">' + getInitials(t.penerima) + '</span>' +
-                '<span class="font-bold text-slate-800">' + escapeHTML(t.penerima) + '</span></div></td>' +
-              '<td class="p-3.5 whitespace-nowrap"><span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 text-slate-700 font-semibold text-[12px] border border-slate-200">' +
-                '<i class="fa-solid fa-location-dot text-slate-500 text-[11px]" aria-hidden="true"></i> ' + escapeHTML(t.ulp) + '</span></td>' +
-              '<td class="p-3.5 min-w-[220px] max-w-sm"><div class="flex flex-wrap gap-1">' + (itemsHtml || '-') + '</div>' + itemsMeta + '</td>' +
-              '<td class="p-3.5 text-center whitespace-nowrap pt-[16px]">' + badgeHtml + '</td>' +
-              '<td class="p-3.5 text-center whitespace-nowrap">' + actions + '</td>' +
+            '<tr class="hover:bg-slate-50/80 transition border-b border-slate-100 align-middle">' +
+              '<td class="p-3.5">' + idChip + '<p class="text-[12px] text-slate-600 font-semibold mt-1.5 whitespace-nowrap"><i class="fa-regular fa-calendar text-slate-400 mr-1" aria-hidden="true"></i>' + formattedDate + '</p></td>' +
+              '<td class="p-3.5 min-w-[190px]">' + flow + '</td>' +
+              '<td class="p-3.5">' + ulpChip + '</td>' +
+              '<td class="p-3.5 min-w-[200px]"><div class="flex flex-wrap gap-1">' + (itemsHtml || '-') + '</div>' + itemsMeta + '</td>' +
+              '<td class="p-3.5 text-center">' + badgeHtml + '</td>' +
+              '<td class="p-3.5 text-center">' + actions + '</td>' +
             '</tr>'
+          );
+
+          // ---- Kartu (HP)
+          cardsHtml.push(
+            '<article class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-4 space-y-3" aria-label="Transaksi ' + safeId + '">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div>' + idChip + '<p class="text-[12px] text-slate-600 font-semibold mt-1.5">' + formattedDate + '</p></div>' + badgeHtml +
+              '</div>' +
+              '<div class="flex items-center gap-2 text-xs flex-wrap">' + person(t.pemberi, 'from') +
+                '<i class="fa-solid fa-arrow-right text-slate-400 text-[11px]" aria-label="kepada"></i>' + person(t.penerima, 'to') + '</div>' +
+              '<div>' + ulpChip + '</div>' +
+              '<div><div class="flex flex-wrap gap-1">' + (itemsHtml || '-') + '</div>' + itemsMeta + '</div>' +
+              '<div class="flex justify-end pt-1 border-t border-slate-100">' + actions + '</div>' +
+            '</article>'
           );
         });
 
         tbody.innerHTML = rowsHtml.join('');
+        if (cardList) cardList.innerHTML = cardsHtml.join('');
       }
 
       function resetTxFilters() {
