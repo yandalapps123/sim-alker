@@ -1224,7 +1224,7 @@
             </div>
             
             <!-- Grid Card ULP (Otomatis Diisi oleh JS) -->
-            <div class="p-5 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3.5" id="safelyCardsGrid">
+            <div class="p-5 grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));" id="safelyCardsGrid">
               <!-- JS Inserted -->
             </div>
             
@@ -3960,7 +3960,7 @@
 
         var ulpList = [
           { key: 'tandes', name: 'ULP TANDES' },
-          { key: 'up3', name: 'UP3 SURABAYA UTARA' },
+          { key: 'up3', name: 'HAR UP3' },
           { key: 'kenjeran', name: 'ULP KENJERAN' },
           { key: 'ploso', name: 'ULP PLOSO' },
           { key: 'perak', name: 'ULP PERAK' },
@@ -3993,34 +3993,67 @@
         }
 
         var html = '';
+        var personel = safelyData.personel || null;
+        var fmt2 = function(n) { return Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+        var polar = function(r, v) {
+          var a = Math.PI * (1 - Math.max(0, Math.min(100, v)) / 100);
+          return { x: 80 + r * Math.cos(a), y: 82 - r * Math.sin(a) };
+        };
         ulpList.forEach(function(u, index) {
-          var val = safelyData[u.key] || 0;
-          var deg = val * 1.8;
-          var tierColor = val >= 50 ? '#00a2e8' : (val >= 40 ? '#f59e0b' : '#f43f5e');
-          
-          var rankBadge = index === 0 ? '<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold text-[10px] mb-1.5 shadow-2xs border border-amber-300">🥇 #1</span>' :
-                          index === 1 ? '<span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-800 font-extrabold text-[10px] mb-1.5 shadow-2xs border border-slate-300">🥈 #2</span>' :
-                          index === 2 ? '<span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 font-extrabold text-[10px] mb-1.5 shadow-2xs border border-amber-200">🥉 #3</span>' :
-                          `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 font-bold text-[10px] mb-1.5">#${index + 1}</span>`;
+          var val = Number(safelyData[u.key] || 0);
+          var tier = val >= 80 ? { label: 'BAIK',    color: '#10b981', soft: '#ecfdf5', text: '#047857', icon: 'fa-circle-check' } :
+                     val >= 50 ? { label: 'WASPADA', color: '#f59e0b', soft: '#fffbeb', text: '#b45309', icon: 'fa-triangle-exclamation' } :
+                                 { label: 'KRITIS',  color: '#e11d48', soft: '#fff1f2', text: '#be123c', icon: 'fa-circle-exclamation' };
 
-          var statusPill = val >= 50 ? '<span class="text-[9px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full mt-1.5 border border-emerald-200">● TINGGI</span>' :
-                           val >= 40 ? '<span class="text-[9px] font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full mt-1.5 border border-amber-200">● SEDANG</span>' :
-                           '<span class="text-[9px] font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full mt-1.5 border border-rose-200">● RENDAH</span>';
+          var rankBadge = index === 0 ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold text-[11px] border border-amber-200">🥇 #1</span>' :
+                          index === 1 ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-900 font-extrabold text-[11px] border border-indigo-200">🥈 #2</span>' :
+                          index === 2 ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-pink-100 text-pink-900 font-extrabold text-[11px] border border-pink-200">🥉 #3</span>' :
+                          '<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 font-bold text-[11px] border border-slate-200">#' + (index + 1) + '</span>';
+          var statusPill = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border" style="background:' + tier.soft + ';color:' + tier.text + ';border-color:' + tier.color + '33"><i class="fa-solid ' + tier.icon + '"></i>' + tier.label + '</span>';
 
-          html += `
-            <div class="bg-white border border-slate-200/80 rounded-3xl p-3.5 flex flex-col items-center justify-center text-center shadow-card hover:border-pln-blue transition relative">
-              ${rankBadge}
-              <p class="text-[10px] font-bold text-slate-700 uppercase tracking-wide mb-1 whitespace-nowrap">${escapeHTML(u.name)}</p>
-              
-              <div class="relative w-20 h-10 overflow-hidden mb-1">
-                <div class="absolute top-0 left-0 w-20 h-20 rounded-full" style="background: conic-gradient(from 270deg, ${tierColor} 0deg, ${tierColor} ${deg}deg, #e2e8f0 ${deg}deg, #e2e8f0 180deg, transparent 180deg);"></div>
-                <div class="absolute top-2 left-2 w-16 h-16 bg-white rounded-full shadow-inner"></div>
-              </div>
-              
-              <span class="text-sm font-black text-slate-800 mt-0.5">${val.toLocaleString('id-ID')}<span class="text-[10px] text-slate-500 ml-0.5">%</span></span>
-              ${statusPill}
-            </div>
-          `;
+          // Speedometer SVG (0-100)
+          var ticks = '';
+          for (var t = 0; t <= 100; t += 10) {
+            var big = (t % 50 === 0);
+            var p1 = polar(big ? 40 : 44, t), p2 = polar(52, t);
+            ticks += '<line x1="' + p1.x.toFixed(1) + '" y1="' + p1.y.toFixed(1) + '" x2="' + p2.x.toFixed(1) + '" y2="' + p2.y.toFixed(1) + '" stroke="' + (big ? '#a8b2c0' : '#d6dce4') + '" stroke-width="' + (big ? 1.8 : 1.2) + '" stroke-linecap="round"/>';
+          }
+          var a0 = polar(64, 0), a1 = polar(64, 100), av = polar(64, val), nd = polar(50, val);
+          var valueArc = val > 0.4 ? '<path d="M' + a0.x.toFixed(1) + ' ' + a0.y.toFixed(1) + ' A64 64 0 0 1 ' + av.x.toFixed(1) + ' ' + av.y.toFixed(1) + '" fill="none" stroke="' + tier.color + '" stroke-opacity=".42" stroke-width="13" stroke-linecap="round" style="filter:drop-shadow(0 0 6px ' + tier.color + '99)"/>' : '';
+          var gauge =
+            '<svg viewBox="0 0 160 96" class="w-full max-w-[180px] mx-auto block" role="img" aria-label="Kepatuhan ' + escapeHTML(u.name) + ' ' + fmt2(val) + ' persen">' +
+              '<path d="M' + a0.x.toFixed(1) + ' ' + a0.y.toFixed(1) + ' A64 64 0 0 1 ' + a1.x.toFixed(1) + ' ' + a1.y.toFixed(1) + '" fill="none" stroke="#eef0f3" stroke-width="13" stroke-linecap="round"/>' +
+              valueArc + ticks +
+              '<line x1="80" y1="82" x2="' + nd.x.toFixed(1) + '" y2="' + nd.y.toFixed(1) + '" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>' +
+              '<circle cx="80" cy="82" r="8" fill="#fff" stroke="' + tier.color + '" stroke-width="3.6"/>' +
+              '<circle cx="80" cy="82" r="2.6" fill="#0f172a"/>' +
+              '<text x="' + (a0.x - 2).toFixed(1) + '" y="95" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">0</text>' +
+              '<text x="' + (a1.x + 2).toFixed(1) + '" y="95" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">100</text>' +
+            '</svg>';
+
+          var gap = Math.max(0, 100 - val);
+          var targetPill = gap > 0.004
+            ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold"><i class="fa-solid fa-arrow-down text-[10px]"></i>' + fmt2(gap) + ' poin ke target</span>'
+            : '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"><i class="fa-solid fa-check"></i>Target tercapai</span>';
+
+          var ps = personel && personel[u.key];
+          var personelRow = ps && ps.total
+            ? '<div class="w-full mt-auto pt-3">' +
+                '<div class="flex items-center justify-between text-[11px] mb-1"><span class="text-slate-500 font-semibold">Personel 100%</span><span class="text-slate-500"><b class="text-slate-900 font-black">' + ps.full + '</b>/' + ps.total + '</span></div>' +
+                '<div class="h-1.5 rounded-full bg-amber-300/80 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + Math.round(ps.full / ps.total * 100) + '%"></div></div>' +
+              '</div>'
+            : '';
+
+          html +=
+            '<div class="relative bg-slate-50/70 border border-slate-200/80 rounded-3xl overflow-hidden p-4 pt-5 flex flex-col items-center text-center hover:shadow-card-hover hover:-translate-y-0.5 transition">' +
+              '<div class="absolute top-0 left-0 right-0 h-1.5" style="background:' + tier.color + '"></div>' +
+              '<div class="w-full flex items-center justify-between gap-2">' + rankBadge + statusPill + '</div>' +
+              '<p class="text-[12px] font-extrabold text-slate-800 uppercase mt-3 mb-2 leading-tight">' + escapeHTML(u.name) + '</p>' +
+              gauge +
+              '<div class="mt-1 leading-none"><span class="text-[26px] font-black text-slate-900 tracking-tight">' + fmt2(val) + '</span><span class="text-xs font-bold text-slate-400 ml-1">%</span></div>' +
+              '<div class="mt-2">' + targetPill + '</div>' +
+              personelRow +
+            '</div>';
         });
         container.innerHTML = html;
 
