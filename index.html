@@ -5433,17 +5433,22 @@
               if (reguKey && srKey(g) !== reguKey) return;
               var v = (it.v && it.v[gi]) || [0, 0, 0];
               var rab = Number(v[0]) || 0, real = Number(v[1]) || 0, rusak = Number(v[2]) || 0;
-              if (!rab && !real && !rusak) return;
               var ck = mode === 'unit' ? srKey(u.unit) : srKey(g);
               var kurang = Math.max(0, rab - real), lebih = Math.max(0, real - rab);
 
               if (!rows[ak]) {
-                rows[ak] = { alat: it.alat, no: it.no, cells: {}, rab: 0, real: 0, rusak: 0, kurang: 0, lebih: 0 };
+                rows[ak] = { alat: it.alat, no: it.no, cells: {}, rab: 0, real: 0, rusak: 0, kurang: 0, lebih: 0, hasData: false };
                 rowOrder.push(ak);
               }
               var row = rows[ak];
               if (!row.cells[ck]) row.cells[ck] = { rab: 0, real: 0, rusak: 0, kurang: 0, lebih: 0 };
               var cell = row.cells[ck];
+              if (mode === 'regu') {
+                if (cell.ref) cell.ambiguous = true;
+                else cell.ref = { unit: u.unit, gi: gi, group: g, row: it.r, alat: it.alat };
+              }
+              if (!rab && !real && !rusak) return;
+              row.hasData = true;
               [cell, row, colTotals[ck]].forEach(function(t) {
                 t.rab += rab; t.real += real; t.rusak += rusak; t.kurang += kurang; t.lebih += lebih;
               });
@@ -5451,7 +5456,7 @@
           });
         });
 
-        var list = rowOrder.map(function(k) {
+        var list = rowOrder.filter(function(k) { return rows[k].hasData; }).map(function(k) {
           var r = rows[k];
           r.status = r.kurang > 0 ? 'KURANG' : (r.lebih > 0 ? 'LEBIH' : 'SESUAI');
           r.persen = r.rab > 0 ? Math.round(((r.rab - r.kurang) / r.rab) * 1000) / 10 : 100;
@@ -5553,7 +5558,7 @@
         var ms = document.getElementById('srMatrixSub');
         if (ms) {
           var tt = view.total, pp = tt.rab > 0 ? ((tt.rab - tt.kurang) / tt.rab) * 100 : 0;
-          ms.innerText = 'Realisasi / RAB per sel · ' + (view.mode === 'unit' ? 'kolom = unit (klik untuk rincian regu)' : 'kolom = regu') +
+          ms.innerText = 'Realisasi / RAB per sel · ' + (view.mode === 'unit' ? 'kolom = unit (klik sel untuk rincian regu)' : ('kolom = regu' + (currentUser && currentUser.role === 'Admin' ? ' · klik sel untuk mengubah' : ''))) +
             ' · Kurang ' + srFmt(tt.kurang) + ' · Pemenuhan ' + srPct(pp);
         }
 
@@ -5643,16 +5648,28 @@
 
         var cellBase = 'flex flex-col items-center justify-center min-h-[38px] rounded-lg font-mono font-bold text-[12px] leading-none';
         var html = rows.map(function(r) {
+          var canEdit = view.mode === 'regu' && currentUser && currentUser.role === 'Admin';
+          var clickAttr = function(c, label) {
+            if (view.mode !== 'unit' && !canEdit) return '';
+            var cell0 = r.cells[c.key];
+            if (view.mode === 'regu' && !(cell0 && cell0.ref)) return '';
+            return ' role="button" tabindex="0" aria-label="' + escapeHTML(label) + '"' +
+              ' onclick="window.AppModule.openSrCellEditor(\'' + srJsArg(srKey(r.alat)) + '\', \'' + srJsArg(c.key) + '\')"' +
+              ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"';
+          };
+          var hoverCls = (view.mode === 'unit' || canEdit) ? ' cursor-pointer hover:ring-2 hover:ring-pln-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-pln-cyan' : '';
           var cellsHtml = cols.map(function(c) {
             var cell = r.cells[c.key];
+            var lbl = (view.mode === 'unit' ? 'Lihat rincian ' : 'Ubah ') + r.alat + ' · ' + c.name;
             if (!cell || (!cell.rab && !cell.real)) {
               var rusakOnly = cell && cell.rusak ? '<span class="text-amber-600 text-[10px]">⚠' + cell.rusak + '</span>' : '';
-              return '<td class="p-0"><div class="' + cellBase + ' bg-slate-100" title="' + escapeHTML(c.name) + ': tidak ada RAB">' + rusakOnly + '</div></td>';
+              var emptyIcon = (!rusakOnly && canEdit && cell && cell.ref) ? '<i class="fa-solid fa-plus text-[10px] text-slate-400" aria-hidden="true"></i>' : '';
+              return '<td class="p-0"><div class="' + cellBase + ' bg-slate-100' + hoverCls + '" title="' + escapeHTML(c.name) + ': tidak ada RAB' + (canEdit ? ' — klik untuk mengisi' : '') + '"' + clickAttr(c, lbl) + '>' + (rusakOnly || emptyIcon) + '</div></td>';
             }
             var cls = cell.kurang > 0 ? 'bg-rose-600 text-white' : (cell.lebih > 0 ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800');
             var tip = escapeHTML(c.name) + ' — Realisasi ' + cell.real + ', RAB ' + cell.rab + ', Rusak ' + cell.rusak +
               (cell.kurang ? ', Kurang ' + cell.kurang : '') + (cell.lebih ? ', Lebih ' + cell.lebih : '');
-            return '<td class="p-0"><div class="' + cellBase + ' ' + cls + '" title="' + tip + '">' +
+            return '<td class="p-0"><div class="' + cellBase + ' ' + cls + hoverCls + '" title="' + tip + (canEdit ? ' — klik untuk mengubah' : '') + '"' + clickAttr(c, lbl) + '>' +
               '<span>' + cell.real + '<span class="opacity-60">/</span>' + cell.rab + '</span>' +
               (cell.rusak ? '<span class="text-[9px] mt-0.5 ' + (cell.kurang ? 'text-amber-200' : 'text-amber-700') + '">⚠' + cell.rusak + '</span>' : '') +
             '</div></td>';
@@ -5843,7 +5860,93 @@
           });
       }
 
+      // ===== Edit sel matriks Selisih RAB -> tulis ke spreadsheet =====
+      function openSrCellEditor(alatKey, colKey) {
+        if (!srLastView) return;
+        if (srLastView.mode === 'unit') { var c0 = srLastView.columns.find(function(c) { return c.key === colKey; }); if (c0) srDrillUnit(c0.name); return; }
+        if (!currentUser || currentUser.role !== 'Admin') {
+          Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Hanya Admin yang dapat mengubah data RAB', showConfirmButton: false, timer: 2500 });
+          return;
+        }
+        var row = srLastView.rows.find(function(r) { return srKey(r.alat) === alatKey; });
+        var cell = row && row.cells[colKey];
+        if (!cell || !cell.ref) return;
+        if (cell.ambiguous) {
+          Swal.fire('Tidak bisa diedit di sini', 'Nama alat ini muncul lebih dari satu kali di sheet. Silakan ubah langsung di spreadsheet.', 'info');
+          return;
+        }
+        var ref = cell.ref;
+        var inputCls = 'w-full min-h-[44px] px-3 rounded-xl border border-slate-300 text-center text-lg font-black focus:outline-none focus:ring-2 focus:ring-pln-cyan';
+        Swal.fire({
+          title: 'Ubah Data RAB',
+          html:
+            '<div class="text-left">' +
+              '<p class="text-sm font-extrabold text-slate-900">' + escapeHTML(ref.alat) + '</p>' +
+              '<p class="text-[12px] text-slate-600 mb-4">' + escapeHTML(ref.unit) + ' · ' + escapeHTML(ref.group) + ' · baris ' + ref.row + ' di sheet</p>' +
+              '<div class="grid grid-cols-3 gap-3">' +
+                '<label class="block"><span class="block text-[12px] font-bold text-slate-700 mb-1">Kebutuhan RAB</span><input id="srEdRab" type="number" min="0" step="1" inputmode="numeric" class="' + inputCls + '" value="' + cell.rab + '"></label>' +
+                '<label class="block"><span class="block text-[12px] font-bold text-slate-700 mb-1">Realisasi</span><input id="srEdReal" type="number" min="0" step="1" inputmode="numeric" class="' + inputCls + '" value="' + cell.real + '"></label>' +
+                '<label class="block"><span class="block text-[12px] font-bold text-slate-700 mb-1">Rusak</span><input id="srEdRusak" type="number" min="0" step="1" inputmode="numeric" class="' + inputCls + '" value="' + cell.rusak + '"></label>' +
+              '</div>' +
+              '<p id="srEdPreview" class="mt-3 text-[13px] font-bold"></p>' +
+              '<p class="mt-2 text-[12px] text-slate-500">Perubahan langsung ditulis ke spreadsheet RAB ALKER (sheet ' + escapeHTML(ref.unit) + ').</p>' +
+            '</div>',
+          showCancelButton: true,
+          confirmButtonText: 'Simpan ke Spreadsheet',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#005082',
+          focusConfirm: false,
+          didOpen: function() {
+            var upd = function() {
+              var a = Number(document.getElementById('srEdRab').value) || 0, b = Number(document.getElementById('srEdReal').value) || 0;
+              var el = document.getElementById('srEdPreview');
+              el.innerHTML = b < a ? '<span class="text-rose-700">Kurang ' + (a - b) + ' unit</span>' : b > a ? '<span class="text-amber-700">Lebih ' + (b - a) + ' unit</span>' : '<span class="text-emerald-700">Sesuai RAB</span>';
+            };
+            ['srEdRab', 'srEdReal'].forEach(function(id) { document.getElementById(id).addEventListener('input', upd); });
+            upd();
+            document.getElementById('srEdReal').select();
+          },
+          preConfirm: function() {
+            var vals = ['srEdRab', 'srEdReal', 'srEdRusak'].map(function(id) { return document.getElementById(id).value; });
+            for (var i = 0; i < vals.length; i++) {
+              if (vals[i] === '' || !/^\d+$/.test(String(vals[i]).trim())) {
+                Swal.showValidationMessage('Isi dengan angka bulat 0 atau lebih.');
+                return false;
+              }
+            }
+            return vals.map(Number);
+          }
+        }).then(function(r) {
+          if (!r.isConfirmed) return;
+          var v = r.value;
+          Swal.fire({ title: 'Menyimpan ke spreadsheet...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+          gasRun('updateSelisihRabCell', Auth.getToken(), {
+            unit: ref.unit, groupIndex: ref.gi, groupName: ref.group, row: ref.row, alat: ref.alat,
+            rab: v[0], real: v[1], rusak: v[2]
+          }).then(function(res) {
+            if (handleSessionExpired(res)) return;
+            if (!res || !res.success) { Swal.fire('Gagal Menyimpan', (res && res.message) || 'Terjadi kesalahan.', 'error'); return; }
+            // Perbarui data lokal tanpa memuat ulang semua
+            (selisihRabData.units || []).forEach(function(u) {
+              if (u.unit !== ref.unit) return;
+              (u.items || []).forEach(function(it) { if (it.r === ref.row && it.v) it.v[ref.gi] = res.v; });
+            });
+            try { localStorage.setItem(SR_CACHE_KEY, JSON.stringify(selisihRabData)); } catch (e) {}
+            renderSelisihRab();
+            if (res.skipped && res.skipped.length) {
+              Swal.fire('Sebagian tersimpan', 'Tidak diubah: ' + res.skipped.join(', ') + '. Ubah langsung di spreadsheet bila perlu.', 'warning');
+            } else {
+              Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Tersimpan ke spreadsheet', showConfirmButton: false, timer: 2200 });
+            }
+          }).catch(function(err) {
+            var m = String((err && err.message) || err || '');
+            Swal.fire('Gagal Menyimpan', m.indexOf('tidak diizinkan') > -1 ? 'Fitur ini membutuhkan Code.gs terbaru. Ganti Code.gs lalu Deploy &gt; New version.' : (m || 'Periksa koneksi.'), 'error');
+          });
+        });
+      }
+
       window.AppModule = {
+        openSrCellEditor: openSrCellEditor,
         setTxQuickRange: setTxQuickRange,
         txLoadMore: txLoadMore,
         toggleTxItems: toggleTxItems,
