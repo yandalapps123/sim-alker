@@ -2406,6 +2406,7 @@
 
           function startDraw(e) {
             drawing = true;
+            if (canvasDrawers[canvasId]) canvasDrawers[canvasId].dirty = true;
             var pos = getPos(e);
             ctx.beginPath();
             ctx.moveTo(pos.x, pos.y);
@@ -2430,7 +2431,7 @@
           canvas.addEventListener('touchmove', draw, { passive: false });
           canvas.addEventListener('touchend', stopDraw);
 
-          canvasDrawers[canvasId] = { canvas: canvas, ctx: ctx };
+          canvasDrawers[canvasId] = { canvas: canvas, ctx: ctx, dirty: false };
         });
       }
 
@@ -2438,7 +2439,42 @@
         if (canvasDrawers[canvasId]) {
           var drawer = canvasDrawers[canvasId];
           drawer.ctx.clearRect(0, 0, drawer.canvas.width, drawer.canvas.height);
+          drawer.dirty = true;
         }
+      }
+
+      // Link TTD lama saat edit; dikirim ulang bila TTD tidak diubah (tidak upload ulang)
+      var editSigLinks = { Pemberi: '', Penerima: '', Mengetahui: '' };
+      function resetSigDirty() {
+        Object.keys(canvasDrawers).forEach(function(k) { canvasDrawers[k].dirty = false; });
+      }
+      function sigPayload(role) {
+        var d = canvasDrawers['canvas' + role];
+        if (d && d.dirty) {
+          try { return { data: getCanvasData('canvas' + role), link: '' }; }
+          catch (e) { return { data: '', link: editSigLinks[role] || '' }; }
+        }
+        return { data: '', link: editSigLinks[role] || '' };
+      }
+
+      // Kompres foto di browser (maks 1600px, JPEG) agar upload cepat
+      function compressImageDataURL(dataUrl, maxSide, quality) {
+        return new Promise(function(resolve) {
+          var img = new Image();
+          img.onload = function() {
+            var w = img.naturalWidth, h = img.naturalHeight;
+            var scale = Math.min(1, maxSide / Math.max(w, h));
+            var c = document.createElement('canvas');
+            c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+            var cx = c.getContext('2d');
+            cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, c.width, c.height);
+            cx.drawImage(img, 0, 0, c.width, c.height);
+            var out = c.toDataURL('image/jpeg', quality);
+            resolve(out.length < dataUrl.length ? out : dataUrl);
+          };
+          img.onerror = function() { resolve(dataUrl); };
+          img.src = dataUrl;
+        });
       }
 
       function getCanvasData(canvasId) {
@@ -2599,9 +2635,57 @@
         try { renderKesehatanTable(); } catch(e) { console.error('Kesehatan Error:', e); }
       }
 
+      function saveLocalCache() {
+        try {
+          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify({
+            masterAlker: masterAlkerList, transactions: transactionList, returLogs: returLogsList, kendaraan: kendaraanList,
+            safely: safelyData, cctv: cctvList, ranger: rangerList, kesehatan: kesehatanList,
+            siqTop5: siqTop5List, siqBottom5: siqBottom5List
+          }));
+        } catch (e) {}
+      }
+
+      function applyCoreData(core) {
+        masterAlkerList = core.masterAlker || [];
+        transactionList = core.transactions || [];
+        returLogsList   = core.returLogs || [];
+        kendaraanList   = core.kendaraan || [];
+      }
+
+      // Data K3 (Safely, CCTV, Ranger, Kesehatan) dimuat di latar belakang, tidak memblokir layar
+      function loadK3Background(token, force) {
+        return gasRun('getAllInitialData', token, !!force, true)
+          .then(function(res) {
+            if (handleSessionExpired(res)) return;
+            if (res && res.success) {
+              safelyData     = res.safely || null;
+              cctvList       = res.cctv || [];
+              rangerList     = res.ranger || [];
+              kesehatanList  = res.kesehatan || [];
+              siqTop5List    = res.siqTop5 || [];
+              siqBottom5List = res.siqBottom5 || [];
+              try { renderSafelyDashboard(); } catch (e) {}
+              try { renderCCTVTable(); } catch (e) {}
+              try { renderRangerTable(); } catch (e) {}
+              try { renderKesehatanTable(); } catch (e) {}
+              saveLocalCache();
+            }
+          })
+          .catch(function(err) { console.warn('K3 background gagal:', err); });
+      }
+
+      var coreJustLoaded = false;
+
       function refreshAllData(isSilent) {
         var token = Auth.getToken();
         if (!token) return;
+
+        // Data inti baru saja diterima bersama login -> cukup muat K3 di latar belakang
+        if (coreJustLoaded) {
+          coreJustLoaded = false;
+          loadK3Background(token, false);
+          return;
+        }
 
         var sbCfg = getSavedSupabaseCfg();
         updateSupabaseStatusUI(sbCfg);
@@ -2681,7 +2765,24 @@
           return;
         }
 
-        // Mode 2: GAS Standard (Otomatis deteksi jika server sudah mengaktifkan Supabase)
+        // Mode 2 (cepat): data inti dulu -> tampil, lalu K3 di latar belakang
+        gasRun('getCoreData', token, !isSilent)
+          .then(function(res) {
+            if (handleSessionExpired(res)) { hideFullLoading(); return; }
+            if (!res || !res.success) throw new Error((res && res.message) || 'core gagal');
+            if (res.supabaseConfig) saveSupabaseCfgLocal(res.supabaseConfig);
+            applyCoreData(res);
+            hideFullLoading();
+            renderAllModules();
+            saveLocalCache();
+            loadK3Background(token, !isSilent);
+          })
+          .catch(function() {
+            legacyFullLoad(token, isSilent); // cadangan bila Code.gs lama
+          });
+      }
+
+      function legacyFullLoad(token, isSilent) {
         gasRun('getAllInitialData', token, !isSilent, false)
           .then(function(res) {
             hideFullLoading();
@@ -2852,6 +2953,18 @@
             hideFullLoading();
             if (res.success) {
               if (res.supabaseConfig) saveSupabaseCfgLocal(res.supabaseConfig);
+              if (res.initialCore) {
+                try {
+                  var prev = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || 'null');
+                  if (prev) {
+                    safelyData = prev.safely || null; cctvList = prev.cctv || []; rangerList = prev.ranger || [];
+                    kesehatanList = prev.kesehatan || []; siqTop5List = prev.siqTop5 || []; siqBottom5List = prev.siqBottom5 || [];
+                  }
+                } catch (e) {}
+                applyCoreData(res.initialCore);
+                saveLocalCache();
+                coreJustLoaded = true;
+              }
               Auth.setToken(res.token, res.user);
               checkLoginState();
             } else {
@@ -3705,6 +3818,8 @@
         clearCanvas('canvasPemberi');
         clearCanvas('canvasPenerima');
         clearCanvas('canvasMengetahui');
+        editSigLinks = { Pemberi: '', Penerima: '', Mengetahui: '' };
+        resetSigDirty();
 
         if (editTxId) {
           var tx = transactionList.find(function(t) { return t.id === editTxId; });
@@ -3729,6 +3844,7 @@
 
             ['Pemberi', 'Penerima', 'Mengetahui'].forEach(function(role) {
               var sigKey = 'sig' + role + 'Link';
+              editSigLinks[role] = tx[sigKey] || '';
               var canvas = document.getElementById('canvas' + role);
               if (canvas) {
                 var ctx = canvas.getContext('2d');
@@ -3752,6 +3868,7 @@
               addTxItemRow();
             }
           }
+          resetSigDirty();
         } else {
           document.getElementById('modalTxTitle').innerHTML = '<i class="fa-solid fa-file-pen"></i> Form Transaksi Baru ALKER';
           document.getElementById('formTxId').value = '';
@@ -3823,9 +3940,11 @@
         if (file) {
           var reader = new FileReader();
           reader.onload = function(evt) {
-            currentUploadedFotoBase64 = evt.target.result;
-            document.getElementById('fotoPreviewImg').src = evt.target.result;
-            document.getElementById('fotoPreviewContainer').classList.remove('d-none');
+            compressImageDataURL(evt.target.result, 1600, 0.82).then(function(small) {
+              currentUploadedFotoBase64 = small;
+              document.getElementById('fotoPreviewImg').src = small;
+              document.getElementById('fotoPreviewContainer').classList.remove('d-none');
+            });
           };
           reader.readAsDataURL(file);
         }
@@ -3865,11 +3984,13 @@
           catatan: document.getElementById('formCatatan').value.trim(),
           fotoBase64: currentUploadedFotoBase64,
           fotoLink: document.getElementById('formFotoLink').value,
-          sigPemberi: getCanvasData('canvasPemberi'),
-          sigPenerima: getCanvasData('canvasPenerima'),
-          sigMengetahui: getCanvasData('canvasMengetahui'),
           items: items
         };
+        ['Pemberi', 'Penerima', 'Mengetahui'].forEach(function(role) {
+          var sp = sigPayload(role);
+          txData['sig' + role] = sp.data;
+          txData['sig' + role + 'Link'] = sp.link;
+        });
 
         var btnSave = document.getElementById('btnSaveTx');
         var originalBtnHtml = btnSave ? btnSave.innerHTML : '';
@@ -3889,8 +4010,14 @@
             if (handleSessionExpired(res)) return;
             if (res.success) {
               closeModalForm();
-              Swal.fire('Berhasil', 'Transaksi ALKER ' + res.txId + ' berhasil disimpan!', 'success');
-              refreshAllData();
+              if (res.tx) {
+                var idx = transactionList.findIndex(function(t) { return t.id === res.tx.id; });
+                if (idx > -1) transactionList[idx] = res.tx; else transactionList.unshift(res.tx);
+                try { renderAllModules(); } catch (e) {}
+                saveLocalCache();
+              }
+              Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Transaksi ' + res.txId + ' tersimpan', showConfirmButton: false, timer: 2500 });
+              refreshAllData(true);
             } else {
               Swal.fire('Gagal', res.message, 'error');
             }
