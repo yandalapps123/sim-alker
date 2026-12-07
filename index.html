@@ -1101,7 +1101,7 @@
               <div>
                 <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Wajib Servis</p>
                 <h4 class="text-2xl font-black text-rose-600 mt-0.5" id="kpiWajibServis">0</h4>
-                <span class="text-[10px] text-rose-500 font-medium">Perlu tindakan &rarr;</span>
+                <span class="text-[10px] text-rose-500 font-medium" id="kpiServisProsesNote">Perlu tindakan &rarr;</span>
               </div>
               <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
                 <i class="fa-solid fa-wrench"></i>
@@ -4948,6 +4948,9 @@
         return 0;
       }
 
+      // Aturan servis berkala: wajib servis setiap 3 bulan (90 hari)
+      var SERVIS_INTERVAL_HARI = 90;
+
       function renderKendaraanTable() {
         var tbody = document.getElementById('kendaraanTableBody');
         if (!tbody) return;
@@ -4978,6 +4981,7 @@
         var totalCount = kendaraanList.length;
         var layakCount = 0;
         var wajibServisCount = 0;
+        var prosesServisCount = 0;
         var expiredCount = 0;
         var monthsMap = {'januari':0, 'februari':1, 'maret':2, 'april':3, 'mei':4, 'juni':5, 'juli':6, 'agustus':7, 'september':8, 'oktober':9, 'november':10, 'desember':11};
 
@@ -4992,13 +4996,15 @@
             var sDate = new Date(tglEff);
             if (!isNaN(sDate.getTime())) {
               var sDiff = Math.ceil((today - sDate) / (1000 * 60 * 60 * 24));
-              if (sDiff <= 180) {
+              if (sDiff <= SERVIS_INTERVAL_HARI) {
                 isAmanServis = true;
-                diffServisDays = 180 - sDiff;
+                diffServisDays = SERVIS_INTERVAL_HARI - sDiff;
               }
             }
           }
-          if (!isAmanServis) wajibServisCount++;
+          var inProses = !isAmanServis && !!(sim && sim.open);
+          if (!isAmanServis && !inProses) wajibServisCount++;
+          if (inProses) prosesServisCount++;
 
           var isExpired = false;
           var sisaBulanSewa = null;
@@ -5022,6 +5028,7 @@
             tglEff: tglEff,
             tglFromSim: tglFromSim,
             isAmanServis: isAmanServis,
+            inProses: inProses,
             diffServisDays: diffServisDays,
             isExpired: isExpired,
             sisaBulanSewa: sisaBulanSewa
@@ -5032,7 +5039,9 @@
         if (document.getElementById('kpiLayakUnit')) document.getElementById('kpiLayakUnit').innerText = layakCount;
         if (document.getElementById('kpiWajibServis')) document.getElementById('kpiWajibServis').innerText = wajibServisCount;
         if (document.getElementById('kpiExpiredUnit')) document.getElementById('kpiExpiredUnit').innerText = expiredCount;
-        if (document.getElementById('chipServisCount')) document.getElementById('chipServisCount').innerText = wajibServisCount;
+        if (document.getElementById('chipServisCount')) document.getElementById('chipServisCount').innerText = wajibServisCount + prosesServisCount;
+        var kpiProsesEl = document.getElementById('kpiServisProsesNote');
+        if (kpiProsesEl) kpiProsesEl.innerHTML = prosesServisCount > 0 ? ('+' + prosesServisCount + ' sedang diproses SIMONIK &rarr;') : 'Perlu tindakan &rarr;';
 
         var filtered = enrichedData.filter(function(item) {
           var k = item.raw;
@@ -5094,13 +5103,25 @@
               </div>
               <p class="text-[11px] text-slate-500 mt-0.5">${fmtTglID(item.tglEff)}${item.tglFromSim ? ' <span class="font-bold text-sky-700">· SIMONIK</span>' : ''}</p>
             `;
+          } else if (item.inProses) {
+            var op = item.sim.open;
+            var isSpk = op.status !== 'PROSES';
+            var opTgl = isSpk && op.tglSpk ? ('SPK ' + fmtTglID(op.tglSpk)) : (op.tglPengajuan ? ('Diajukan ' + fmtTglID(op.tglPengajuan)) : '');
+            servisBadge = `
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold ${isSpk ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                <i class="fa-solid ${isSpk ? 'fa-screwdriver-wrench' : 'fa-hourglass-half'} text-[9px]"></i>
+                <span>${isSpk ? 'Dalam Servis' : 'Menunggu SPK'}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">${opTgl || 'Tiket SIMONIK aktif'}</p>
+              <p class="text-[10px] text-slate-400">Servis terakhir: ${item.tglEff ? fmtTglID(item.tglEff) : 'belum tercatat'}</p>
+            `;
           } else {
             servisBadge = `
               <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
                 <span>Wajib Servis</span>
               </div>
-              <p class="text-[11px] text-slate-500 mt-0.5">${item.tglEff ? fmtTglID(item.tglEff) : 'Belum servis'}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${item.tglEff ? ('Terakhir ' + fmtTglID(item.tglEff)) : 'Belum ada data servis'}</p>
             `;
           }
           // Info tiket SIMONIK
