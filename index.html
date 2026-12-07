@@ -1056,8 +1056,13 @@
                 <i class="fa-solid fa-truck-pickup text-pln-blue"></i> Database Kendaraan Operasional
               </h2>
               <p class="text-xs text-slate-500 mt-0.5">Monitoring kelayakan teknis, masa sewa/ekonomis, dan siklus servis rutin armada.</p>
+              <p id="simonikInfo" class="text-[12px] font-semibold text-slate-600 mt-1.5 flex items-center gap-1.5"></p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="window.AppModule.runSimonikSync()" class="px-3.5 py-2 bg-white hover:bg-sky-50 text-pln-blue text-xs font-bold rounded-xl transition flex items-center gap-1.5 border border-sky-200 admin-only active:scale-95" title="Perbarui tanggal servis dari SIMONIK">
+                <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                <span>Sinkron SIMONIK</span>
+              </button>
               <button type="button" onclick="window.AppModule.exportKendaraanExcel()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5 border border-slate-200 active:scale-95 shadow-xs">
                 <i class="fa-solid fa-file-excel text-emerald-600 text-xs"></i>
                 <span>Export CSV</span>
@@ -3099,6 +3104,7 @@
         document.getElementById('currentPageTitle').innerText = titles[pageId] || 'SIM-ALKER PLN';
 
         if (pageId === 'selisihRab') ensureSelisihRabLoaded();
+        if (pageId === 'kendaraan') ensureSimonikLoaded(false);
         else if (srIsFull) toggleSrFullscreen(false);
       }
 
@@ -4978,8 +4984,12 @@
         var enrichedData = kendaraanList.map(function(k) {
           var isAmanServis = false;
           var diffServisDays = null;
-          if (k.tglServis) {
-            var sDate = new Date(k.tglServis);
+          var sim = simonikFor(k.nopol);
+          var tglEff = String(k.tglServis || '').substring(0, 10);
+          var tglFromSim = false;
+          if (sim && sim.lastServis && sim.lastServis > tglEff) { tglEff = sim.lastServis; tglFromSim = true; }
+          if (tglEff) {
+            var sDate = new Date(tglEff);
             if (!isNaN(sDate.getTime())) {
               var sDiff = Math.ceil((today - sDate) / (1000 * 60 * 60 * 24));
               if (sDiff <= 180) {
@@ -5008,6 +5018,9 @@
 
           return {
             raw: k,
+            sim: sim,
+            tglEff: tglEff,
+            tglFromSim: tglFromSim,
             isAmanServis: isAmanServis,
             diffServisDays: diffServisDays,
             isExpired: isExpired,
@@ -5079,7 +5092,7 @@
                 <i class="fa-solid fa-circle-check text-[9px]"></i>
                 <span>Aman (H-${item.diffServisDays})</span>
               </div>
-              <p class="text-[9px] text-slate-400 mt-0.5">${String(k.tglServis).substring(0, 10)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${fmtTglID(item.tglEff)}${item.tglFromSim ? ' <span class="font-bold text-sky-700">· SIMONIK</span>' : ''}</p>
             `;
           } else {
             servisBadge = `
@@ -5087,8 +5100,19 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
                 <span>Wajib Servis</span>
               </div>
-              <p class="text-[9px] text-slate-400 mt-0.5">${k.tglServis ? String(k.tglServis).substring(0, 10) : 'Belum servis'}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${item.tglEff ? fmtTglID(item.tglEff) : 'Belum servis'}</p>
             `;
+          }
+          // Info tiket SIMONIK
+          var simLine = '';
+          if (item.sim) {
+            var nopArg = escapeHTML(k.nopol).replace(/'/g, '&#039;');
+            simLine = item.sim.open
+              ? '<button type="button" onclick="window.AppModule.openSimonikHistory(\'' + nopArg + '\')" class="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border ' +
+                  (item.sim.open.status === 'PROSES' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-sky-50 text-sky-800 border-sky-200') + ' hover:brightness-95" title="Lihat riwayat SIMONIK">' +
+                  '<i class="fa-solid fa-ticket" aria-hidden="true"></i>' + escapeHTML(item.sim.open.tiket) + ' · ' + (item.sim.open.status === 'PROSES' ? 'Menunggu SPK' : 'SPK terbit') + '</button>'
+              : '<button type="button" onclick="window.AppModule.openSimonikHistory(\'' + nopArg + '\')" class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-pln-blue hover:underline" title="Lihat riwayat SIMONIK">' +
+                  '<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Riwayat SIMONIK (' + item.sim.total + ')</button>';
           }
 
           tbody.innerHTML += `
@@ -5120,6 +5144,7 @@
 
               <td class="p-3.5 text-center whitespace-nowrap">
                 ${servisBadge}
+                ${simLine ? '<div>' + simLine + '</div>' : ''}
               </td>
 
               <td class="p-3.5 text-center whitespace-nowrap admin-only">
@@ -5945,7 +5970,143 @@
         });
       }
 
+      // ===== SIMONIK: riwayat & tiket servis kendaraan =====
+      var SIMONIK_CACHE_KEY = 'SIM_ALKER_SIMONIK';
+      var simonikData = null;
+      var simonikLoading = false;
+      function normNopolFE(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+      function simonikFor(nopol) { return simonikData && simonikData.byNopol ? simonikData.byNopol[normNopolFE(nopol)] : null; }
+      function fmtTglID(iso) {
+        if (!iso) return '-';
+        var p = String(iso).split('-'); var b = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+        return p.length === 3 ? (Number(p[2]) + ' ' + (b[Number(p[1]) - 1] || p[1]) + ' ' + p[0]) : iso;
+      }
+
+      function updateSimonikInfo() {
+        var el = document.getElementById('simonikInfo');
+        if (!el) return;
+        if (!simonikData) { el.innerHTML = '<i class="fa-solid fa-link text-slate-400"></i> SIMONIK: memuat...'; return; }
+        var open = 0;
+        Object.keys(simonikData.byNopol || {}).forEach(function(k) { if (simonikData.byNopol[k].open) open++; });
+        el.innerHTML = '<i class="fa-solid fa-link text-emerald-600"></i> SIMONIK terhubung · ' + (simonikData.matched || 0) + ' unit · ' +
+          open + ' tiket berjalan · update ' + escapeHTML(simonikData.updatedAt || '-');
+      }
+
+      function ensureSimonikLoaded(force) {
+        if (!simonikData) {
+          try { var raw = localStorage.getItem(SIMONIK_CACHE_KEY); if (raw) { simonikData = JSON.parse(raw); renderKendaraanTable(); } } catch (e) {}
+        }
+        updateSimonikInfo();
+        if (simonikLoading) return;
+        var token = Auth.getToken();
+        if (!token) return;
+        simonikLoading = true;
+        gasRun('getSimonikServis', token, !!force)
+          .then(function(res) {
+            if (handleSessionExpired(res)) return;
+            if (res && res.success) {
+              simonikData = res;
+              try { localStorage.setItem(SIMONIK_CACHE_KEY, JSON.stringify(res)); } catch (e) {}
+              renderKendaraanTable();
+            } else {
+              var el = document.getElementById('simonikInfo');
+              if (el) el.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> ' + escapeHTML((res && res.message) || 'SIMONIK tidak tersedia');
+            }
+          })
+          .catch(function(err) {
+            var el = document.getElementById('simonikInfo');
+            var m = String((err && err.message) || err || '');
+            if (el) el.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> ' +
+              (m.indexOf('tidak diizinkan') > -1 ? 'SIMONIK membutuhkan Code.gs terbaru' : 'SIMONIK gagal dimuat');
+          })
+          .finally(function() { simonikLoading = false; updateSimonikInfo(); });
+      }
+
+      function runSimonikSync() {
+        Swal.fire({
+          title: 'Sinkron dari SIMONIK?',
+          html: '<p class="text-sm text-slate-700">Tgl Servis Terakhir setiap kendaraan akan diperbarui dari tanggal realisasi servis di SIMONIK, <b>hanya jika lebih baru</b> dari data saat ini.</p>',
+          icon: 'question', showCancelButton: true, confirmButtonText: 'Sinkron Sekarang', cancelButtonText: 'Batal', confirmButtonColor: '#005082'
+        }).then(function(c) {
+          if (!c.isConfirmed) return;
+          Swal.fire({ title: 'Membaca SIMONIK...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+          gasRun('syncServisFromSimonik', Auth.getToken())
+            .then(function(res) {
+              if (handleSessionExpired(res)) return;
+              if (!res || !res.success) { Swal.fire('Gagal Sinkron', (res && res.message) || 'Terjadi kesalahan.', 'error'); return; }
+              var up = res.updated || [];
+              var list = up.length
+                ? '<div class="max-h-[40vh] overflow-y-auto text-left mt-3 border border-slate-200 rounded-xl">' + up.map(function(u) {
+                    return '<div class="flex justify-between gap-3 px-3 py-2 border-b border-slate-100 text-[13px]"><b class="text-slate-900">' + escapeHTML(u.nopolDb) + '</b>' +
+                      '<span class="text-slate-600">' + escapeHTML(fmtTglID(u.from)) + ' → <b class="text-emerald-700">' + escapeHTML(fmtTglID(u.to)) + '</b></span></div>';
+                  }).join('') + '</div>'
+                : '<p class="text-sm text-slate-600 mt-2">Semua tanggal servis sudah sesuai dengan SIMONIK.</p>';
+              Swal.fire({
+                icon: 'success', title: up.length + ' kendaraan diperbarui',
+                html: '<p class="text-[13px] text-slate-600">Dicek ' + res.checked + ' kendaraan · ' + res.matched + ' ada di SIMONIK</p>' + list,
+                confirmButtonColor: '#005082'
+              });
+              simonikData = null;
+              refreshAllData(true);
+              ensureSimonikLoaded(true);
+            })
+            .catch(function(err) {
+              var m = String((err && err.message) || err || '');
+              Swal.fire('Gagal Sinkron', m.indexOf('tidak diizinkan') > -1 ? 'Fitur ini membutuhkan Code.gs terbaru. Ganti Code.gs lalu Deploy &gt; New version.' : (m || 'Periksa koneksi.'), 'error');
+            });
+        });
+      }
+
+      function simStatusBadge(st) {
+        var map = {
+          'SELESAI':    'bg-emerald-50 text-emerald-800 border-emerald-200',
+          'SPK TERBIT': 'bg-sky-50 text-sky-800 border-sky-200',
+          'PROSES':     'bg-amber-50 text-amber-800 border-amber-200',
+          'DITOLAK':    'bg-rose-50 text-rose-800 border-rose-200'
+        };
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold border whitespace-nowrap ' + (map[st] || 'bg-slate-100 text-slate-700 border-slate-200') + '">' + escapeHTML(st) + '</span>';
+      }
+
+      function openSimonikHistory(nopol) {
+        var s = simonikFor(nopol);
+        if (!s) {
+          Swal.fire('Belum ada data', 'Kendaraan ' + escapeHTML(nopol) + ' belum pernah diajukan servis di SIMONIK' + (simonikData ? '.' : ' (data SIMONIK belum dimuat).'), 'info');
+          return;
+        }
+        var rows = s.tickets.map(function(t) {
+          return '<div class="p-3 border-b border-slate-100 text-left">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<span class="font-extrabold text-pln-blue text-[13px]">' + escapeHTML(t.tiket) + '</span>' + simStatusBadge(t.status) +
+            '</div>' +
+            '<p class="text-[13px] font-bold text-slate-900 mt-1">' + escapeHTML(t.jenis || '-') + '</p>' +
+            (t.keluhan ? '<p class="text-[12px] text-slate-600">Keluhan: ' + escapeHTML(t.keluhan) + '</p>' : '') +
+            '<div class="grid grid-cols-3 gap-2 mt-2 text-[12px]">' +
+              '<div><p class="text-slate-500">Diajukan</p><p class="font-bold text-slate-800">' + fmtTglID(t.tglPengajuan) + '</p></div>' +
+              '<div><p class="text-slate-500">SPK terbit</p><p class="font-bold text-slate-800">' + fmtTglID(t.tglSpk) + '</p></div>' +
+              '<div><p class="text-slate-500">Servis selesai</p><p class="font-bold ' + (t.tglRealisasi ? 'text-emerald-700' : 'text-slate-400') + '">' + fmtTglID(t.tglRealisasi) + '</p></div>' +
+            '</div>' +
+            '<p class="text-[12px] text-slate-600 mt-1.5">' + escapeHTML(t.vendor || '-') + (t.odometer ? ' · ' + escapeHTML(t.odometer) + ' km' : '') + (t.pemohon ? ' · ' + escapeHTML(t.pemohon) : '') + '</p>' +
+            (t.catatan ? '<p class="text-[12px] text-slate-700 mt-1 italic">"' + escapeHTML(t.catatan) + '"</p>' : '') +
+            (t.linkPdf ? '<a href="' + escapeHTML(t.linkPdf) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1 mt-1.5 text-[12px] font-bold text-pln-blue hover:underline"><i class="fa-solid fa-file-pdf"></i> Lihat SPK (PDF)</a>' : '') +
+          '</div>';
+        }).join('');
+        Swal.fire({
+          title: escapeHTML(s.nopol),
+          width: 680, showCloseButton: true, confirmButtonText: 'Tutup', confirmButtonColor: '#005082',
+          html:
+            '<div class="grid grid-cols-3 gap-2 mb-3 text-left">' +
+              '<div class="p-3 rounded-2xl bg-slate-100"><p class="text-[12px] text-slate-600 font-semibold">Total tiket</p><p class="text-xl font-black text-slate-900">' + s.total + '</p></div>' +
+              '<div class="p-3 rounded-2xl bg-emerald-50"><p class="text-[12px] text-emerald-800 font-semibold">Servis terakhir</p><p class="text-[15px] font-black text-emerald-700">' + fmtTglID(s.lastServis) + '</p></div>' +
+              '<div class="p-3 rounded-2xl ' + (s.open ? 'bg-sky-50' : 'bg-slate-100') + '"><p class="text-[12px] text-slate-700 font-semibold">Tiket berjalan</p><p class="text-[15px] font-black ' + (s.open ? 'text-sky-700' : 'text-slate-500') + '">' + (s.open ? escapeHTML(s.open.tiket) : 'Tidak ada') + '</p></div>' +
+            '</div>' +
+            '<p class="text-[12px] text-slate-500 text-left mb-2">Riwayat pengajuan servis dari SIMONIK (terbaru di atas)</p>' +
+            '<div class="max-h-[50vh] overflow-y-auto border border-slate-200 rounded-2xl">' + rows + '</div>'
+        });
+      }
+
       window.AppModule = {
+        runSimonikSync: runSimonikSync,
+        openSimonikHistory: openSimonikHistory,
         openSrCellEditor: openSrCellEditor,
         setTxQuickRange: setTxQuickRange,
         txLoadMore: txLoadMore,
